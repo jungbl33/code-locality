@@ -1,0 +1,3 @@
+interface:
+  display_name: "Code Locality"
+  short_description: "Clear flow and boundaries that hide useful complexity."
