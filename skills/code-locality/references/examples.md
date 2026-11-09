@@ -46,6 +46,8 @@ Keep this expression because `cancelled` already conveys whether the order is ca
 
 ## 3. Preserve a variable's role in retaining a value
 
+In this example, `stock.available` is an immutable quantity.
+
 ```python
 available_before = stock.available
 reserve(stock)

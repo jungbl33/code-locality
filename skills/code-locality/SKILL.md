@@ -12,14 +12,15 @@ Apply these criteria in the target language and its required calling and ownersh
 
 ## Decide what to change
 
-Read the target code and its consumers. Find meaning the reader must repeatedly infer, conditions and state relationships they must remember, and definitions they must visit. Compare the current arrangement with keeping related steps together or introducing a boundary. Choose the arrangement that reduces reading, tracking, and change effort. Preserve code whose meaning and flow are already clear.
+Read the target code and its consumers. Identify the meaning, state relationships, or implementation knowledge the reader must track. Compare the current arrangement with the smallest change that relieves that burden, including the navigation, state transfer, and coordination it adds. Preserve code whose meaning and flow are already clear.
 
-Review size, branching, and state relationships to find what must be tracked together. Treat diagnostic counts as prompts for that judgment. Hiding state in a container or adding forwarding functions can lower a score while preserving the burden. Include the shared workspace created by keeping code together as well as the navigation and contracts introduced by splitting it. Decide from current code and consumers; a useful boundary needs no prior incident history or multiple consumers.
+Review concentrated state and branching, including shared fields and captures. Use diagnostic counts to locate relationships worth inspecting; moving state into a container or adding forwarding calls can change a score without reducing those relationships. Decide from present requirements and consumers. A useful boundary can earn its place before an incident or a second consumer exists.
 
 Read the relevant reference under these conditions:
 
-- When the choice between comments, variables, inlining, and extraction is unclear, read the [decision examples](references/examples.md) and compare their inputs and consumers with the current code.
+- When a naming, grouping, or extraction choice is unclear, consult the matching [decision example](references/examples.md) and compare its inputs and consumers with the current code.
 - When considering types, interfaces, object boundaries, policies for each kind, data representation, or a change motivated by performance, read [contracts and data costs](references/contracts-and-data.md) and inspect the affected contracts and processing paths.
+- When work is deferred or concurrent, or when changing callback state, resource ownership, or failure/retry boundaries, read [execution boundaries](references/execution-boundaries.md). Trace when work finishes, who retains it, and what effects remain after failure.
 
 Respect the user's scope and required interfaces. Ask when missing domain meaning or scope would change the result.
 
@@ -47,37 +48,35 @@ Check that both markers belong to the intended task and scope. When folding matt
 
 Choose an expression in place with an end-of-line naming comment when seeing the expression and its use together is clearer and a separate value has no tracking role. Introduce a variable for reuse, inspection, preserving a result from a particular time, or clearer reading of later flow through its name. Both comments and variables provide names; compare the value's role and the cost of tracking its declaration and uses.
 
-Create and consume a region's temporary values near their first use within it. Let values needed outside continue as the task's results. Distinguish names that would otherwise represent different units, directions, or points in time. Assess updates across branches, previous and current values, aliases, partial initialization, and conditions that must hold together, rather than counting accessible variables.
+Create and consume temporary values near their first use in the owning task. Pass on values needed by later work as results. Distinguish different units, directions, and points in time. A reference to mutable data preserves its identity; use a snapshot when the consumer needs its earlier contents.
 
-Preserve evaluation timing, count, order, and short-circuiting when inlining, extracting, or rearranging code. Inspect name scope, last use, and object or resource lifetime separately. A region creates no variable scope, and returned values, aliases, or callbacks can retain objects after a function returns. Use the language's or library's resource management facilities to handle acquisition, partial initialization, body failures, and cleanup failures.
+Preserve evaluation timing, count, order, and short-circuiting when rearranging code. Use a local block where the language supports one if only name visibility needs restricting. Compare function extraction when it also hides implementation or intermediate state. Inspect name scope, aliases, and actual lifetime separately; regions only mark tasks, and returned values or callbacks can retain objects beyond a call.
 
 ## Make functions hide useful complexity
 
-Extract when a caller can use a complete operation without reconstructing its implementation decisions or coordinating intermediate steps, and that reduction outweighs navigation and interface costs. Identify the knowledge the caller can stop tracking. Include inputs, results, failures, state changes, aliases, captures, and required call order in the contract. Useful benefits include:
+Extract when a caller can use an operation through its contract and skip implementation decisions or intermediate state. Count inputs, results, failures, state changes, aliases, captures, and required call order in that contract. Useful benefits include:
 
-- **Information hiding.** A calculation or operation produces a completed result. A single-use pure function can provide this benefit without a separate direct test. Keep external effects and mutable dependencies explicit.
+- **Information hiding.** A completed result lets the caller forget the calculation. A single-use pure function can provide this benefit without a separate direct test.
 - **Direct verification.** Concrete error or boundary cases need to be supplied directly to this unit, and verification through the outer procedure makes setup or failure diagnosis costly. Distinguish a current verification need from an existing test's direct call.
-- **Checkable contracts.** The boundary catches incompatible connections, invalid states, or omitted changes beyond the procedure's existing annotations and checks. Adopt it even for one use when the guarantee costs little to write, read, and maintain.
+- **Checkable contracts.** The boundary catches incompatible connections, invalid states, or omitted changes beyond existing annotations and checks. A low-cost guarantee can justify one use.
 - **Rules that must change together.** The amount, distribution, and change frequency of repeated rules create a substantial risk or burden of missed updates. Compare centralized maintenance with checking nearby repetitions directly.
-- **State isolation.** Surrounding code still tracks intermediate state and invariants after local placement, names, and regions. Contain those relationships behind clear inputs, completed results, and intended state changes. Count state transfer and definition lookup among the costs.
+- **State isolation.** A boundary contains intermediate state and invariants that local placement, names, and regions leave exposed. Its consumers receive the results and permitted changes they need.
 
-Extract only the scope that provides the benefit. Use regions for sections that gain only a name and grouping. If a helper receives every intermediate value or a generic state dictionary, count the state its caller still tracks. To share one decision rule, extract the decision and keep surrounding processing order at each use site.
+Extract only the scope that provides the benefit. Use regions when a section gains a name and grouping. If a helper receives every intermediate value or a generic state container, count the state its caller still coordinates. To share a decision rule, extract that decision and keep surrounding processing order at each use site.
 
-Assess external information hiding and internal state coupling separately. A small signature can conceal shared state and required call ordering. Read [contracts and data costs](references/contracts-and-data.md) when those relationships determine the boundary. Build future features and extension mechanisms when there is a requirement to use them.
+Give each extracted function an understandable contract or an obvious supporting role. Keep supporting definitions near their principal operation and group them in regions named for that work. Include these helpers in the file-boundary assessment.
 
-Give each extracted function either an understandable complete contract or an obvious supporting role in its owning operation. Group related supporting definitions in regions named for the work they support, near the principal operation. A group region should expose a relationship across definitions rather than repeat one function's name and range. Include helpers in the file-boundary assessment below.
-
-Implement APIs that require callables, such as event callbacks and sort keys, with functions that meet their calling contracts. Choose nesting separately from the need for a callable. Compare captures, mutation, lifetime, and deferred loading with explicit inputs or a state owner. Keep definitions and registrations close enough to read their contracts together. Arrange classes, functions, and methods so their existence and roles are easy to scan.
+Provide a callable when an API requires one. Choose its definition's visibility, captured environment, and execution contract separately. Prefer an existing callable that already fits. Keep definitions and registrations close enough to read their contracts together, and arrange functions and types so their existence and roles are easy to scan.
 
 ## Give objects and files a role
 
-Choose objects to protect valid construction, invariants, permitted state transitions, resource ownership, or an actual object protocol. Compare them with values and procedures; adopt a boundary that strengthens a contract at small cost even with one implementation or consumer. Distinguish collecting fields from restricting changes, and inspect the guarantees across construction paths, nested data, aliases, and lifetime.
+Choose objects to protect valid construction, invariants, permitted transitions, resource ownership, or an actual object protocol. Inspect their construction and mutation paths for the guarantee the current consumer needs.
 
 Split files when a cohesive body of knowledge can be read and changed through a limited contract, and that focused workspace is worth the navigation, initialization, and dependency costs. Independent distribution, loading, builds, or an external module contract can also establish a file's role.
 
-For each candidate split, identify the knowledge it owns, its completed inputs and results, and the permitted dependency direction. Keep intermediate state and decisions that must be maintained together with their owner. Sharing a public data contract or running sequentially does not require sharing a file. If a split exposes unfinished state or creates circular dependencies, revise the boundary and compare the remaining benefits of co-location.
+For each split, identify its knowledge, inputs and results, and permitted dependency direction. Keep intermediate state and decisions maintained together with their owner. Sequential work or a shared public data contract can span files. Revise boundaries that expose unfinished state or create circular dependencies.
 
-Place supporting functions with the operation whose knowledge they use. Give them a separate file when they form an independently useful unit behind a limited contract; otherwise keep their useful region groups with that owner. Keep shared types and policies at the boundary that defines and maintains them, and avoid collecting unrelated helpers merely because they are reusable or small.
+Place supporting functions with their knowledge owner. Give a group its own file when it supplies an independently useful contract; otherwise keep it with that owner. Place shared types and policies with the boundary that defines and maintains them.
 
 ## Invert conditions
 
@@ -85,8 +84,8 @@ Apply an early exit when it exposes the important path and reduces the condition
 
 ## Finish the change
 
-Preserve behavior and contracts beyond the requested changes, including evaluation timing, count, order, short-circuiting, and resource cleanup. Adapt affected internal calls and tests within the requested scope while retaining regression inputs, expected results, and failure invariants. Preserve interfaces required by external consumers and frameworks. Where equivalence is uncertain, check inputs or execution paths that expose the difference.
+Preserve behavior and contracts beyond the requested changes. Adapt affected internal calls and tests within scope while retaining regression inputs, expected results, and failure invariants. Preserve interfaces required by external consumers and frameworks. Where equivalence is uncertain, check inputs or paths that expose the difference.
 
-Choose checks from the change's effects. Compare comments with their targets, and check affected behavior when changing executable documentation, tool directives, or code. Use the project's relevant existing checks. Check internal operations through public calls when those calls exercise the required behavior; use a direct boundary when it materially improves verification.
+Choose checks from the change's effects. Compare comments with their targets; check affected behavior for executable documentation, tool directives, or code. Use relevant existing project checks. Exercise internal operations through public calls when they cover the required behavior, or choose a direct boundary when it materially improves verification.
 
-Reread the changed section to assess whether meaning, state, and definitions require less tracking. Check added contracts with relevant misuse or omissions. Finish when the change works at its use sites and affected checks pass. Report consequential choices and the actual verification scope, including checks that could not run.
+Reread the changed section for meaning, state tracking, and definition lookup. Check added contracts with relevant misuse or omissions. Finish when the change works at its use sites and affected checks pass. Report consequential choices and the actual verification scope, including checks that could not run.

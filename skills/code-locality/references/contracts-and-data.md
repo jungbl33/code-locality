@@ -1,8 +1,8 @@
-# The Cost of Contracts and Data
+# Contracts and data choices
 
 Read this when changing types, objects, interfaces, or data representations. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
 
-## Meaning and Missed Updates
+## Meaning and missed updates
 
 When the kinds are A, B, and C, `kind != A` and `kind in (B, C)` produce the same current result but express different contracts. Determine whether the intent is to apply a policy only to B and C or to make A the sole exception, then choose the expression accordingly. Distinguish between applying a default policy to new kinds and explicitly deciding the policy for each kind. Silently leaving a kind out of an inclusion list is also an omission, so do not rank the two expressions by safety.
 
@@ -22,28 +22,35 @@ Use the target language's way of detecting unhandled variants, and verify that a
 
 For an open set to which runtime plugins can add arbitrary kinds, validate required policies at the registration boundary. Distinguish the omissions caught by plugin type checking from those caught by runtime validation. If the current procedure has only a closed set of kinds, use a finite type and the exhaustiveness checks it needs.
 
-## Guarantees Provided by Boundaries
+## Match the guarantee to the consumer
 
-Comments and interface documentation explain meaning and responsibility. Checkable contracts constrain required values, allowed types, usage, and other properties. A data type or object used only once can still be useful if it catches real errors at little cost. Examine the following distinctions.
+Identify the error or relationship the consumer should stop checking. Choose the smallest representation that provides that guarantee, and include conversions, navigation, copying, and ownership rules in its cost.
 
-Information hiding is a separate benefit from static error detection. A caller can forget a pure calculation once it has the result, while hidden mutations and required call ordering remain part of the effective interface. Identify both the implementation knowledge removed from the caller and the effects it must still understand. A deep external interface can coexist with costly internal state coupling; review both levels before retaining or replacing an implementation.
+| Current need | Candidate | Check the claimed guarantee |
+| --- | --- | --- |
+| Pass one result without remembering positional meanings or arbitrary keys. | A record or named result. | Required fields and their roles are clear. Grouping fields alone does not validate their values. |
+| Prevent exchanging IDs or units that share a primitive representation. | Distinct domain or unit types. | The connection rejects the wrong meaning. A renamed primitive or forced conversion may erase the distinction. |
+| Let consumers trust a condition such as `start <= end`. | A validating operation or a value type with controlled construction. | Other constructors, deserialization, field changes, and aliases preserve the condition. A `ValidatedRequest` name or type assertion performs no validation. |
+| Permit different data or operations in different states. | A finite variant or stage-specific type. | Impossible combinations are excluded and required handling is checked. Several independent flags may still admit invalid combinations. |
+| Give a consumer access without modification authority. | Narrow inputs or a read-only view. | The permitted access restricts changes to the required data, including relevant nested values. Other aliases may still change what it observes. |
+| Preserve contents from one point in time. | A snapshot or immutable result. | Later changes cannot affect the required contents, including nested values. A stored reference or read-only view may remain live. |
+| Maintain related values across several calls. | An owner with permitted operations. | Construction and every permitted transition preserve the relationships. Collecting public fields in an object does not restrict changes. |
 
-For example, a small value object that checks its start and end bounds during construction and restricts later changes to those values can maintain a valid-range contract even with a single use site. Look beyond the object's name: check whether invalid construction and mutation are actually rejected, and consider the cost of writing and using it.
+A one-use range that validates its bounds and prevents later changes can earn a value boundary. A request-building operation that finishes all validation before returning may instead need only local working state and a completed result. Choose by the consumer's guarantee rather than adding both a builder object and a validated wrapper automatically.
 
-- Documentation that initialization is complete versus a construction or input contract that passes only completed results.
-- State collected in object fields versus ownership that maintains relationships through permitted operations.
-- Preventing changes to outer fields versus restricting mutation of nested data and aliases.
-- Failures handled inside an operation versus failures that callers must handle, including those propagated by its callees.
-- A method named `close()` versus actual lifetime handling that attempts the remaining cleanup even after partial acquisition, a failure in the body, or a cleanup failure.
-- A typed callback versus whether the external API accepting it provides types that can check compatibility at the connection point.
+State which conditions hold at construction and which must remain true during use. A value validated against external availability or permissions can become stale even when its own fields never change. Preserve the required check at the point where that external condition matters.
 
-If you add a name such as `ValidatedRequest` or a type assertion, verify that the construction path actually validates the value and whether other paths can bypass validation. Separately examine misuse caught by static analysis and the runtime validation needed for domain-policy correctness, external inputs, and execution order.
+Information hiding is a separate gain from error detection. A caller can forget a calculation once it has a completed result. Hidden mutations, alias changes, and required call ordering remain part of the interface. Review that external contract and the implementation's internal state coupling separately.
 
-Produce completed results before publishing them to consumers. For example, a request builder can publish a complete message whose contents cannot later change through the builder's working buffers. Compare a one-time immutable result with ongoing alias restrictions and copying costs. Inspect nested values and shared inputs separately; making the result's outer fields immutable does not freeze everything they reference.
+## Limit dependency and substitution contracts
 
-Choose boundaries around the unit that must be processed or validated together. Preserve contracts for data that requires batch reads or bulk changes. Keep concrete parameter and result types when they suffice. Introduce structural interfaces or abstract contracts when actual consumers require compatibility or substitution.
+Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove.
 
-## Data Shape and Processing Units
+For one varying decision, compare a function parameter with an interface containing several operations. For a closed set of alternatives, compare explicit variants and policy selection with dynamic dispatch. Use a generic parameter when it preserves a needed relationship between input and output types; keep a concrete type when that is the current contract. Evaluate inheritance by its current subtype, extension, or implementation-sharing contract. Include inherited state and override call order in that contract, and compare shared functions or delegation when they provide the required behavior.
+
+Verify compatibility at the connection point. A typed callback cannot establish that the receiving API checks its signature. Include failures propagated by callees in the caller's contract, and distinguish them from failures handled internally. Check substitution against the permitted effects, failures, and required call order as well as parameter and result shapes.
+
+## Data shape and processing units
 
 Choose representations based on actual input size and distribution, read order and frequency, the units processed together, and required lifetimes. Do not judge whether a design is data-oriented by its class count or use of maps.
 
@@ -55,7 +62,7 @@ Choose representations based on actual input size and distribution, read order a
 
 An event log organized by entity and a report organized by time can need different access patterns. When consumers differ in their lookup direction or frequency, compare conversion and storage costs at the current scale to choose a representation for queries. When proposing a full transpose, an array representation, integer IDs, SoA, or ECS, identify the current work and cost it would improve. Check the actual representation and memory layout in the target runtime rather than inferring them from collection names or syntax.
 
-## Preparing for the Future and Premature Optimization
+## Preparing for the future and premature optimization
 
 Change costs include implementation, review, and verification; the likelihood and impact of omissions; and the maintenance cost of added structure. Assess improvements that express current meaning precisely and detect violations by their likely misuse and cost. If modding is provided now, design its extension contract. If a feature is still speculative, keep the current contract clear and build extension mechanisms when a requirement to use that feature arises.
 

@@ -46,6 +46,7 @@ A function should let its caller work through a complete contract or make its su
 | [Skill entrypoint](skills/code-locality/SKILL.md) | Comments, variables, control flow, and function, object, and file boundaries. |
 | [Decision examples](skills/code-locality/references/examples.md) | Cases where keeping code together or introducing a boundary can each be the better choice. |
 | [Contracts and data costs](skills/code-locality/references/contracts-and-data.md) | Checkable guarantees, policy omissions, data processing units, extension requirements, and performance costs. |
+| [Execution boundaries](skills/code-locality/references/execution-boundaries.md) | Deferred results, captured state, resource ownership, completion, and effects left after failure. |
 
 Restructuring preserves behavior and contracts beyond the requested changes, including evaluation order, short-circuiting, and resource cleanup. Choose data representations for actual consumers and processing units. Add performance complexity when current requirements and relevant costs justify it.
 
