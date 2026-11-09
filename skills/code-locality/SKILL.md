@@ -6,7 +6,7 @@ license: BlueOak-1.0.0
 
 # Code Locality
 
-Prefer a classless procedure in one source file, organized around one main function. Keep calculations, state changes, and execution order that must be understood together close together. Choose and retain boundaries that let readers safely forget implementation details or protect state. Reassess the arrangement as distinct bodies of knowledge and state emerge.
+Choose the structure that reduces reading, state-tracking, and change effort while preserving required contracts. Use a classless procedure in one source file, organized around one main function, as the default starting arrangement. Introduce functions, objects, or separate files from the initial design, and retain existing boundaries, when their information hiding, state ownership, or contracts provide a net benefit. Keep calculations, state changes, and execution order that must be understood together close together.
 
 Apply these criteria in the target language and its required calling and ownership conventions. Examples illustrate structural choices; use the language's own constructs for the same roles.
 

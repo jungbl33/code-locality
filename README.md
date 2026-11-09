@@ -2,7 +2,7 @@
 
 An agent skill for keeping related calculations, state changes, and execution order close together, and choosing boundaries that reduce what a reader must track.
 
-The preferred starting point is a classless procedure in one source file, organized around one main function. Functions, objects, and files earn their place through information hiding, useful contracts, state ownership, verification, or focused changes. Apply those criteria to existing boundaries as well as proposed ones.
+Choose the structure that reduces reading, state-tracking, and change effort while preserving required contracts. A classless procedure in one source file, organized around one main function, is the default starting arrangement. Choose useful functions, objects, and file boundaries from the initial design, and retain existing boundaries, when their benefits outweigh their costs. The skill compares information hiding, contracts, state ownership, verification, and focused changes with navigation and coordination costs.
 
 ## Use
 
