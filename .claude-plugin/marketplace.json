@@ -10,8 +10,8 @@
     {
       "name": "code-locality",
       "source": "./",
-      "description": "Structure new code and refactor existing code to reduce reading and state-tracking effort.",
-      "version": "0.19.0",
+      "description": "Design, review, and refactor code structure for clear local flow and deep boundaries that reduce reading, state-tracking, and change effort.",
+      "version": "0.19.1",
       "license": "BlueOak-1.0.0",
       "repository": "https://github.com/JaybinL33/code-locality"
     }

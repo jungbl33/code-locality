@@ -1,9 +1,9 @@
 ---
 name: code-locality
-description: Structure new code and refactor existing code to reduce reading and state-tracking effort. Use when choosing comments, regions, variables, functions, objects, or file and directory boundaries.
+description: Design, review, and refactor code structure to reduce reading, state-tracking, and change effort. Use when shaping new modules, APIs, or contracts; untangling cycles, field leaks, or shallow abstractions (deslopping); choosing comments, regions, control flow, variables, functions, objects, files, or directories; or judging error, lifetime, batching, and loop/queue boundaries. Skip for formatting-only edits, small scoped fixes, or factual questions.
 license: BlueOak-1.0.0
 metadata:
-  version: "0.19.0"
+  version: "0.19.1"
 ---
 
 # Code Locality

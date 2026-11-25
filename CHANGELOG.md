@@ -2,6 +2,12 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.19.1] - 2026-11-26
+
+### Changed
+- Improved `SKILL.md` discovery `description` to cover initial module/API design, structural reviews, deslopping (cycles, field leaks, shallow abstractions), and error/lifetime/batching/loop-bound judgments—with explicit negative exclusions for formatting-only edits, small scoped fixes, and factual questions, and without leaking workflow rules into the description.
+- Aligned `agents/openai.yaml` (`short_description`) and plugin/package manifests to highlight both local flow and deep boundaries.
+
 ## [0.19.0] - 2026-11-26
 
 ### Added
