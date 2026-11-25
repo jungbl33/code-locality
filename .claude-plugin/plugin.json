@@ -1,6 +1,6 @@
 {
   "name": "code-locality",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "description": "Design, review, and refactor code structure for clear local flow and deep boundaries that reduce reading, state-tracking, and change effort.",
   "author": {
     "name": "JaybinL33",

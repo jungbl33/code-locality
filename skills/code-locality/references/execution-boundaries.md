@@ -28,6 +28,8 @@ Use the existing language or library cleanup scope for resources used entirely w
 
 Keep a sequential procedure when it meets the execution requirement. Starting concurrent work adds obligations to join it, observe its failures, and handle cancellation. End those obligations in the owning scope or make their transfer explicit in the operation's contract. Inspect shared state at suspension and reentry points; nearby source code alone does not make updates indivisible.
 
+## Bound externally driven loops, queues, and recursion
+
 Put an explicit upper bound on every loop, queue, retry policy, or recursion whose termination or growth is controlled by external events, remote responses or pagination, retries, convergence, or untrusted input (switching to a bounded iterative stack when untrusted input controls nesting). Define what happens when the limit is hit—typically returning an operating error or applying backpressure or rejection, never silently breaking or dropping data unless the contract explicitly permits lossy behavior. Leave unbounded iteration only for intentionally non-terminating event loops, and make that intent explicit.
 
 ## Distinguish failure from absence of effects

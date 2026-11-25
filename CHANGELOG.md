@@ -2,6 +2,13 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.19.2] - 2026-11-26
+
+### Fixed
+- Corrected the Antigravity install command in `README.md` to clone locally before `agy plugin install ./code-locality`, removed the inaccurate `.claude-plugin/marketplace.json` note under Antigravity, used `${CODEX_HOME:-$HOME/.codex}` in the Codex install command, clarified which install methods support direct tag pinning, and fixed the `skills/code-locality/` folder link.
+- Updated `README.md` headings, core principle summaries, example prompts, and guidance table to reflect all `v0.19` additions.
+- Aligned headings and titles across `SKILL.md` and `references/*.md` (consistent `Contracts and data choices` title/links, `## Judge early exits and branching`, dedicated `## Bound externally driven loops, queues, and recursion`, parallel imperative headings in `contracts-and-data.md` and `examples.md`, and consistent Trap-vs.-Deep contrasts in Example 12).
+
 ## [0.19.1] - 2026-11-26
 
 ### Changed

@@ -1,8 +1,8 @@
 # Contracts and data choices
 
-Read this when changing types, signatures, call-site safety options, interfaces, object boundaries, integrity assertions, policies for each kind, data representations, speculative extensibility, or performance-motivated structure. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
+Read this when changing types, signatures, call-site safety options, interfaces, object boundaries, always-on integrity checks, policies for each kind, data representations, speculative extensibility, or performance-motivated structure. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
 
-## Meaning and missed updates
+## Match policies to finite and open kinds
 
 When the kinds are A, B, and C, `kind != A` and `kind in (B, C)` produce the same current result but express different contracts. Determine whether the intent is to apply a policy only to B and C or to make A the sole exception, then choose the expression accordingly. Distinguish between applying a default policy to new kinds and explicitly deciding the policy for each kind. Silently leaving a kind out of an inclusion list is also an omission, so do not rank the two expressions by safety.
 
@@ -42,7 +42,7 @@ State which conditions hold at construction and which must remain true during us
 
 Information hiding is a separate gain from error detection. A caller can forget a calculation once it has a completed result. Hidden mutations, alias changes, and required call ordering remain part of the interface. Review that external contract and the implementation's internal state coupling separately.
 
-## Limit dependency and substitution contracts
+## Clarify signatures, dependencies, and substitution contracts
 
 Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove.
 
@@ -54,7 +54,7 @@ For one varying decision, compare a function parameter with an interface contain
 
 Verify compatibility at the connection point. A typed callback cannot establish that the receiving API checks its signature. Include failures propagated by callees in the caller's contract, and distinguish them from failures handled internally. Check substitution against the permitted effects, failures, and required call order as well as parameter and result shapes.
 
-## Data shape and processing units
+## Fit data shape to actual processing units
 
 Choose representations based on actual input size and distribution, read order and frequency, the units processed together, and required lifetimes. Do not judge whether a design is data-oriented by its class count or use of maps.
 
@@ -66,7 +66,7 @@ Choose representations based on actual input size and distribution, read order a
 
 An event log organized by entity and a report organized by time can need different access patterns. When consumers differ in their lookup direction or frequency, compare conversion and storage costs at the current scale to choose a representation for queries. When proposing a full transpose, an array representation, integer IDs, SoA, or ECS, identify the current work and cost it would improve. Check the actual representation and memory layout in the target runtime rather than inferring them from collection names or syntax.
 
-## Preparing for the future and premature optimization
+## Weigh future changes and performance boundaries
 
 Change costs include implementation, review, and verification; the likelihood and impact of omissions; and the maintenance cost of added structure. Assess improvements that express current meaning precisely and detect violations by their likely misuse and cost. If modding is provided now, design its extension contract. If a feature is still speculative, keep the current contract clear and build extension mechanisms when a requirement to use that feature arises.
 

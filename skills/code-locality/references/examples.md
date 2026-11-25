@@ -1,8 +1,8 @@
-# Examples for Judging Locality, Flow, and Boundaries
+# Examples for judging locality, flow, and boundaries
 
 Compare the premises, choices, and behavior to preserve in cases where the decision can go either way. The examples use Python notation to make the choices concrete. Apply the target language's evaluation, scope, and resource-lifetime semantics, and compare the examples' inputs and uses with the current code.
 
-Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits vs. positive boundaries, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, branching placement & error swallowing.
+Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits, positive bounds & compound branches, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, error swallowing & scattered branching.
 
 ## 1. Leave an already visible flow as it is
 
@@ -142,7 +142,7 @@ Here, parent and child markers show operations at different levels. Choose nesti
 
 ## 5. Extract only the scope that actually needs a separate function boundary
 
-### Distinguish repetition from a requirement to keep changes synchronized
+### Distinguish repetition from synchronized rules
 
 Suppose a condition repeats in two nearby paths in the same module, but it has not changed for a long time and both uses are easy to check together. The synchronization cost is small, so leave it at each use. Add end-of-line naming comments to conditions that need interpretation. Conditions that look the same but change for different reasons remain separate policies.
 
@@ -166,7 +166,7 @@ Extract only the shared predicate. Leave approval, rejection, and queueing proce
 
 Nearby repetitions can also merit sharing. Suppose fixed viewport bounds and live drone placement calculate the same slot positions. Their counts intentionally differ, but offsets, orientation, and clearance must agree. Share that calculation with the count as an input, leaving bounds accumulation and sprite updates at their use sites. This gives one owner to the geometry rule and lets focused coordinate checks cover it. Different inputs do not make two implementations different policies.
 
-### A single use can still have a strong need for direct testing
+### Extract a single-use unit when direct testing removes setup cost
 
 Regressions have repeatedly occurred in parsing a file reception procedure's length header. Corrupt inputs and size boundary cases already collected must be verified directly. The current test of the full reception procedure requires connection, authentication, and storage setup, and it is costly to determine whether a failure comes from header parsing or the surrounding environment. Extract only the following scope to meet this actual verification need.
 
@@ -184,7 +184,7 @@ The input contract in this example is built-in `bytes`, allowing a length from 1
 
 This example creates a function in the same file for the scope that needs direct verification with regression inputs. Leave class and file boundaries unchanged because they have no additional role in meeting the current requirement.
 
-### A completed result can hide useful knowledge with one caller
+### Hide internal mechanics behind one completed result
 
 An import procedure validates records, resolves references between them, and verifies the consistency of the complete batch. Its caller needs the ready-to-import records, not lookup indexes, partially resolved links, or validation accumulators. An operation returning the completed batch can hide those decisions even when it has one caller and existing behavior tests remain at that outer operation. Preserve the independent consistency checks inside this boundary.
 
@@ -222,7 +222,7 @@ Adapt tests that called the internal helper directly to the new call structure. 
 
 If testing an inlined operation needs intrusive access to its implementation, count that setup and maintenance cost when choosing its boundary. Prefer checks through actual calls, inputs and outputs, or event boundaries.
 
-## 7. Put an exit condition first when it reveals the important path
+## 7. Balance early exits, positive bounds, and explicit branches
 
 This example does nothing for cancelled orders.
 
@@ -277,7 +277,7 @@ match (authenticated, quota_ok):
         reject_over_quota()
 ```
 
-## 8. When variable placement is sufficient and when state isolation is needed
+## 8. Keep temporaries local until state isolation earns a boundary
 
 If temporary values in several regions are created and consumed promptly within each region, with only results passed between regions, keep them placed locally. Put declarations close to their first use. Gathering them at the top of a function or the start of a region moves them away from their actual uses.
 
@@ -299,7 +299,7 @@ Keep coordinate calculations, display snapshots, and interface adapters with the
 
 For example, if `parser.py` reaches 1,800 lines mostly because of a 1,200-line fixture table or test suite, moving those tests or static tables out restores navigation without tearing the parser's internal state across files; if it is long because grammar, HTTP transport, and rendering live together, split those knowledge owners instead. Likewise, keep an 18-file `cli/commands/` directory of independent subcommands flat rather than inventing `group_a/` and `group_b/`, while grouping mixed billing, auth, and reporting files into domain subdirectories once the listing stops scanning as a single list.
 
-## 10. APIs that require callable values
+## 10. Scope callables and adapters to the API contract
 
 Use an anonymous function when a sorting key is a simple expression. If branches and temporary calculations need to be read together, implement a function close to the call site. Create only the callable scope required by the API and leave the surrounding processing order in place.
 
@@ -354,7 +354,7 @@ class RunQueue:
 
 Notice that a small interface operation such as `backlog()` is legitimate because it serves the deeper `RunQueue` boundary without leaking `_items` or `_head`, whereas reading an immutable `limit` needs no wrapper.
 
-## 12. Distinguish deep boundaries from temporal splits, multiplexers, and error swallowing
+## 12. Distinguish deep boundaries from temporal splits, multiplexers, error swallowing, and scattered branching
 
 ### Temporal split with information leakage vs. one syntax owner
 
@@ -396,7 +396,7 @@ class Cache:
 
 True narrowing removes intermediate steps and concepts callers previously had to coordinate (such as replacing separate open, scan, decode, and verify calls with one `load` operation).
 
-### Clean edge-case absorption vs. silent error swallowing
+### Silent error swallowing vs. clean edge-case absorption
 
 Absorbing an edge case inside a boundary is deep only when there is one domain-valid total behavior callers want—not when it hides corrupt data or failed effects:
 
@@ -420,7 +420,7 @@ def read_frame(stream: ByteStream) -> Frame | None:
     ...
 ```
 
-### Push orchestration branches up and pure batch work down
+### Scattered mutating branches vs. centralized branching and pure batch work
 
 Suppose `settle_batch` previously called three mutating helpers (`_apply_discounts`, `_apply_taxes`, `_record_entries`), each re-checking `if not dry_run:` and mutating `ledger` directly. Centralize the mode check and ledger write in `settle_batch`, and place the pure batch calculation below it so the leaf amortizes shared setup and batch-wide netting:
 
@@ -454,4 +454,6 @@ def _compute_settlement_batch(
 
 Here `_compute_settlement_batch` earns its boundary by hiding the shared rate snapshot and cross-order netting (not merely wrapping a one-line per-item loop), while `read_frame` above still keeps wire-format branches inside the leaf because callers should not know the binary header layout.
 
-And remember that narrowing an outer entry point is only half the work: inspect internal state coupling inside the boundary separately (as with `render()` and shared playback state in Example 10).
+### Tangled internals behind a narrow facade vs. isolated internal state
+
+Narrowing an outer entry point is only half the work: inspect internal state coupling inside the boundary separately (as with `render()` and shared playback state in Example 10).

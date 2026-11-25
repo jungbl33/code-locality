@@ -3,7 +3,7 @@ name: code-locality
 description: Design, review, and refactor code structure to reduce reading, state-tracking, and change effort. Use when shaping new modules, APIs, or contracts; untangling cycles, field leaks, or shallow abstractions (deslopping); choosing comments, regions, control flow, variables, functions, objects, files, or directories; or judging error, lifetime, batching, and loop/queue boundaries. Skip for formatting-only edits, small scoped fixes, or factual questions.
 license: BlueOak-1.0.0
 metadata:
-  version: "0.19.1"
+  version: "0.19.2"
 ---
 
 # Code Locality
@@ -27,7 +27,7 @@ Use these scales and diagnostic counts to locate relationships worth inspecting,
 Read the relevant reference under these conditions:
 
 - When a choice about naming, regions, variables, extraction, inlining, early exits, callables, boundary depth, tangles, field leaks, or file and directory layout is unclear, consult the matching [decision example](references/examples.md) and compare its inputs and consumers with the current code.
-- When considering types, signatures, call-site safety options, interfaces, object boundaries, integrity assertions, policies for each kind, data representation, speculative extensibility, or performance-motivated structure, read [contracts and data costs](references/contracts-and-data.md) and inspect the affected contracts and processing paths.
+- When considering types, signatures, call-site safety options, interfaces, object boundaries, always-on integrity checks, policies for each kind, data representation, speculative extensibility, or performance-motivated structure, read [contracts and data choices](references/contracts-and-data.md) and inspect the affected contracts and processing paths.
 - When returning lazy iterators/streams or deferred/concurrent work, writing or changing externally driven loops, queues, retries, or recursion, changing callback captures or resource ownership, or designing failure, retry, or multi-step atomicity/rollback boundaries, read [execution boundaries](references/execution-boundaries.md). Trace when work finishes, who retains it, and what effects remain after failure.
 
 Respect the user's scope and required interfaces. Ask when missing domain meaning or scope would change the result.
@@ -100,7 +100,7 @@ Provide a callable when an API requires one. Choose its definition's visibility,
 - **Dependencies and tangles.** For each split, define its knowledge, contract, and permitted dependency direction. Sequential stages can span files when each hides its representation behind a stable domain contract, not when stages share internal format rules or unfinished state. Revise boundaries that expose unfinished state, create circular imports, or leave components in a mutual-knowledge cycle even without a file cycle (such as parent and child modules or peer types). Resolve a tangle by uniting peers only when they are small and form one cohesive concept; otherwise lift coordination to a higher-level caller or isolate state owners so dependencies flow one way.
 - **Directories.** Group files into subdirectories by domain or knowledge boundary when a directory grows too wide to scan as a list, while leaving uniform peer sets (such as independent commands, handlers, or migrations) flat unless sub-grouping clarifies their roles.
 
-## Invert conditions
+## Judge early exits and branching
 
 Apply an early exit when it exposes the important path and reduces the conditions a reader must remember through a long block. Do not invert conditions merely to reduce indentation depth. Compare the original flow with the cost of understanding the inverted condition, comparing equivalent branches, and tracking exit points. Keep the natural in-bounds condition (such as `if index < count`) when inversion makes a boundary harder to read, and split compound booleans into explicit branches or a `match` when negative combinations require distinct handling or verification. Preserve common follow-up work, state updates, resource cleanup, and the effects of `break` and `continue`. Retain the original branching structure when inversion would duplicate or skip follow-up work.
 
