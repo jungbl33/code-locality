@@ -2,7 +2,7 @@
 
 Compare the premises, choices, and behavior to preserve in cases where the decision can go either way. The examples use Python notation to make the choices concrete. Apply the target language's evaluation, scope, and resource-lifetime semantics, and compare the examples' inputs and uses with the current code.
 
-Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers & error swallowing.
+Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits vs. positive boundaries, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, branching placement & error swallowing.
 
 ## 1. Leave an already visible flow as it is
 
@@ -256,7 +256,26 @@ def dispatch_order(order):
 
 Adding the same early return would omit the attempt record for cancelled orders. Keep the current branch in this case to preserve whether and when recording runs, and to keep shared postprocessing in one place.
 
-Also keep `if`/`elif` branches that represent alternative actions at the same level when they are easy to compare in one place.
+Also keep `if`/`elif` branches that represent alternative actions at the same level when they are easy to compare in one place. For example, keeping `if index < count:` uninverted keeps the bounds invariant directly above `slots[index]` alongside its short peer branch:
+
+```python
+if index < count:
+    process_slot(slots[index])
+else:
+    handle_end_of_batch()
+```
+
+Similarly, when the negative cases of a compound condition require distinct handling (rather than one shared skip), expose each combination explicitly instead of hiding them under `if authenticated and quota_ok:`:
+
+```python
+match (authenticated, quota_ok):
+    case (True, True):
+        serve_request()
+    case (False, _):
+        reject_unauthenticated()
+    case (True, False):
+        reject_over_quota()
+```
 
 ## 8. When variable placement is sufficient and when state isolation is needed
 
@@ -333,7 +352,7 @@ class RunQueue:
         return len(self._items) - self._head
 ```
 
-Notice that a small method such as `backlog()` is legitimate because it serves the deeper `RunQueue` boundary without leaking `_items` or `_head`. Plain value reads that only depend on what a value is (such as reading an immutable `limit`)—and plain data records without maintained invariants—do not need wrapper accessors.
+Notice that a small interface operation such as `backlog()` is legitimate because it serves the deeper `RunQueue` boundary without leaking `_items` or `_head`, whereas reading an immutable `limit` needs no wrapper.
 
 ## 12. Distinguish deep boundaries from temporal splits, multiplexers, and error swallowing
 
@@ -400,5 +419,39 @@ def read_frame(stream: ByteStream) -> Frame | None:
         raise FrameDecodeError("invalid magic header")
     ...
 ```
+
+### Push orchestration branches up and pure batch work down
+
+Suppose `settle_batch` previously called three mutating helpers (`_apply_discounts`, `_apply_taxes`, `_record_entries`), each re-checking `if not dry_run:` and mutating `ledger` directly. Centralize the mode check and ledger write in `settle_batch`, and place the pure batch calculation below it so the leaf amortizes shared setup and batch-wide netting:
+
+```python
+def settle_batch(
+    orders: list[Order],
+    fee_table: FeeTable,
+    ledger: Ledger,
+    *,
+    dry_run: bool,
+) -> list[Settlement]:
+    settlements = _compute_settlement_batch(orders, fee_table)
+    if not dry_run:
+        ledger.post_all(settlements)
+    return settlements
+
+
+def _compute_settlement_batch(
+    orders: list[Order],
+    fee_table: FeeTable,
+) -> list[Settlement]:
+    rates_by_tier = fee_table.snapshot_rates()
+    net_by_account: dict[AccountId, int] = {}
+    for order in orders:
+        fee = rates_by_tier[order.tier] * order.amount // 10_000
+        net_by_account[order.account_id] = (
+            net_by_account.get(order.account_id, 0) + order.amount - fee
+        )
+    return [Settlement(account_id, amount) for account_id, amount in net_by_account.items()]
+```
+
+Here `_compute_settlement_batch` earns its boundary by hiding the shared rate snapshot and cross-order netting (not merely wrapping a one-line per-item loop), while `read_frame` above still keeps wire-format branches inside the leaf because callers should not know the binary header layout.
 
 And remember that narrowing an outer entry point is only half the work: inspect internal state coupling inside the boundary separately (as with `render()` and shared playback state in Example 10).

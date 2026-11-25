@@ -2,6 +2,19 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.19.0] - 2026-11-26
+
+### Added
+- Sharp default + concrete escape-hatch rules drawn from TigerStyle and matklad's control-flow guidance:
+  - Centralize orchestration branching (`if`/`match`) and workflow state mutation in parents while pushing pure calculations and genuine batch loops into leaf helpers (preserving domain-decision and representation-hiding leaves and caller-owned I/O loops).
+  - Eliminate unnecessary absence or error states from boundary contracts by design, explicitly prohibiting out-param `void` faking, boolean blindness, ambiguous sentinels, silent error swallowing, and undocumented unchecked exceptions.
+  - Separate programmer bugs (fail fast at the appropriate isolation boundary) from operating errors (explicit contract errors, never debug-stripped `assert`), plus always-on paired integrity checks on corruption-sensitive internal paths.
+  - Local check-to-use locality paired with atomic check-and-act for concurrent/external state (preventing TOCTOU races), and concrete `index` / `count` / `size` distinctions.
+  - Explicit upper bounds and limit-exceeded policies for externally driven loops, queues, retries, and untrusted-input recursion in `references/execution-boundaries.md`.
+  - Call-site parameter clarity (distinct types, named args, focused options), explicit safety-critical options and rounding intent, and design-time slow-boundary resource awareness (`network → disk → memory → CPU`) vs. measured low-level optimization in `references/contracts-and-data.md`.
+  - Top-down file reading order scoped to new files and deliberate reorganizations within task scope, and natural in-bounds / explicit compound-boolean contrasts in `Invert conditions` and Example 7.
+  - Concrete top-down batch-netting contrast in Example 12 and source links for TigerStyle and matklad.
+
 ## [0.18.0] - 2026-11-26
 
 ### Added

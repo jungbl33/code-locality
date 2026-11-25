@@ -1,6 +1,6 @@
 # Execution boundaries
 
-Read this when choosing boundaries for lazy results, callbacks, work that continues after a call, or changes to resource ownership and failure handling.
+Read this when choosing boundaries for lazy results, callbacks, work that continues after a call, externally driven loops/queues/retries/recursion, or changes to resource ownership and failure handling.
 
 ## Establish what has finished
 
@@ -27,6 +27,8 @@ For example, a save callback captures a mutable document. Saving the version sel
 Use the existing language or library cleanup scope for resources used entirely within one operation. Tie cleanup to acquisition, including partial acquisition and failures in the body or cleanup. For work that outlives the call, choose a producer, task scope, or explicit owner that covers its actual lifetime. An owner can be useful with one consumer when it contains obligations the caller would otherwise coordinate.
 
 Keep a sequential procedure when it meets the execution requirement. Starting concurrent work adds obligations to join it, observe its failures, and handle cancellation. End those obligations in the owning scope or make their transfer explicit in the operation's contract. Inspect shared state at suspension and reentry points; nearby source code alone does not make updates indivisible.
+
+Put an explicit upper bound on every loop, queue, retry policy, or recursion whose termination or growth is controlled by external events, remote responses or pagination, retries, convergence, or untrusted input (switching to a bounded iterative stack when untrusted input controls nesting). Define what happens when the limit is hit—typically returning an operating error or applying backpressure or rejection, never silently breaking or dropping data unless the contract explicitly permits lossy behavior. Leave unbounded iteration only for intentionally non-terminating event loops, and make that intent explicit.
 
 ## Distinguish failure from absence of effects
 

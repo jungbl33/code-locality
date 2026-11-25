@@ -6,7 +6,7 @@ Choose the structure that reduces reading, state-tracking, and change effort whi
 
 ## Install and version pinning
 
-Releases are tracked with Semantic Versioning git tags (`v0.18.0`, etc.) and [CHANGELOG.md](CHANGELOG.md). Omit the tag/ref to track `main`, or pin a tag for reproducible installs.
+Releases are tracked with Semantic Versioning git tags (`v0.19.0`, etc.) and [CHANGELOG.md](CHANGELOG.md). Omit the tag/ref to track `main`, or pin a tag for reproducible installs.
 
 ### Claude Code
 
@@ -21,13 +21,13 @@ Or install directly as a standalone skill directory by copying `skills/code-loca
 
 ### Codex / OpenAI Agents
 
-Install with Codex's skill installer (pin `--ref v0.18.0` or use `main`):
+Install with Codex's skill installer (pin `--ref v0.19.0` or use `main`):
 
 ```bash
 python3 "$CODEX_HOME/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo JaybinL33/code-locality \
   --path skills/code-locality \
-  --ref v0.18.0
+  --ref v0.19.0
 ```
 
 Or copy `skills/code-locality` into `~/.codex/skills/code-locality` or `.agents/skills/code-locality`. Invoke with `$code-locality`.
@@ -38,10 +38,10 @@ This repository is a Pi package (`package.json` exposes `skills/`):
 
 ```bash
 # Pin a release tag
-pi install git:github.com/JaybinL33/code-locality@v0.18.0
+pi install git:github.com/JaybinL33/code-locality@v0.19.0
 
 # Or install project-locally into .pi/
-pi install -l git:github.com/JaybinL33/code-locality@v0.18.0
+pi install -l git:github.com/JaybinL33/code-locality@v0.19.0
 ```
 
 Or copy `skills/code-locality` into `~/.pi/agent/skills/code-locality` (global) or `.pi/skills/code-locality` (project).

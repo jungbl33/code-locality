@@ -1,6 +1,6 @@
 # Contracts and data choices
 
-Read this when changing types, interfaces, object boundaries, policies for each kind, data representations, speculative extensibility, or performance-motivated structure. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
+Read this when changing types, signatures, call-site safety options, interfaces, object boundaries, integrity assertions, policies for each kind, data representations, speculative extensibility, or performance-motivated structure. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
 
 ## Meaning and missed updates
 
@@ -38,7 +38,7 @@ Identify the error or relationship the consumer should stop checking. Choose the
 
 A one-use range that validates its bounds and prevents later changes can earn a value boundary. A request-building operation that finishes all validation before returning may instead need only local working state and a completed result. Choose by the consumer's guarantee rather than adding both a builder object and a validated wrapper automatically.
 
-State which conditions hold at construction and which must remain true during use. A value validated against external availability or permissions can become stale even when its own fields never change. Preserve the required check at the point where that external condition matters.
+State which conditions hold at construction and which must remain true during use. Validate immutable domain invariants once at construction or trust boundaries and rely on the contract thereafter; for external or concurrent conditions (such as availability or permissions), enforce the check atomically with the action (via locks, conditional updates, transactions, or handling operation failure) rather than trusting a separate pre-check. Do not re-assert tautologies or guarantees already enforced by types or constructors. On corruption-sensitive internal paths (such as storage, financial ledgers, consensus, or fuzz/simulation targets), use always-on runtime integrity checks—not debug-stripped `assert`—paired across internal boundaries (such as before serializing internal state and after deserializing it, while treating untrusted external reads as operating errors).
 
 Information hiding is a separate gain from error detection. A caller can forget a calculation once it has a completed result. Hidden mutations, alias changes, and required call ordering remain part of the interface. Review that external contract and the implementation's internal state coupling separately.
 
@@ -47,6 +47,8 @@ Information hiding is a separate gain from error detection. A caller can forget 
 Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove.
 
 Distinguish reading a value from coupling to an owner's internal representation: returning a plain value or immutable copy ties the caller only to what the value means, whereas exposing a mutable field or representation-specific handle (even through an accessor) shifts invariant maintenance onto callers.
+
+Keep signatures and operations clear at the call site. When adjacent parameters share a primitive type (such as `(int, int)` or `(str, str)`) or a bare `None`/`bool` literal hides its meaning at the call site, prefer distinct types, named/keyword parameters, or a small focused options record (never a command-dispatching multiplexer). Rely on stable library defaults for routine behavior, but pass safety- or correctness-critical options explicitly—such as `strict=True`, timeouts, or encodings—and make arithmetic rounding intent (floor, ceil, or exact division) explicit where rounding matters, without silently changing existing external contracts during refactors.
 
 For one varying decision, compare a function parameter with an interface containing several operations. For a closed set of alternatives, compare explicit variants and policy selection with dynamic dispatch. Use a generic parameter when it preserves a needed relationship between input and output types; keep a concrete type when that is the current contract. Evaluate inheritance by its current subtype, extension, or implementation-sharing contract. Include inherited state and override call order in that contract, and compare shared functions or delegation when they provide the required behavior.
 
@@ -68,7 +70,7 @@ An event log organized by entity and a report organized by time can need differe
 
 Change costs include implementation, review, and verification; the likelihood and impact of omissions; and the maintenance cost of added structure. Assess improvements that express current meaning precisely and detect violations by their likely misuse and cost. If modding is provided now, design its extension contract. If a feature is still speculative, keep the current contract clear and build extension mechanisms when a requirement to use that feature arises.
 
-Choose simple values and transformations by their meaning and contracts. When adding complexity for performance, establish the current throughput, response-time, and memory requirements and the relevant costs. Compare paths that do the same work, with matching startup, I/O, and validation scope. State the measurement scope, inputs, versions, and variability, and limit conclusions to differences the measurements can distinguish. Choose the simpler representation when the benefit is small relative to the added complexity.
+Choose simple values and transformations by their meaning and contracts. At design time, avoid obvious order-of-magnitude blunders across slow boundaries (network → disk → memory → CPU) when input scale is already known—such as per-item remote or disk round trips where simple batching fits (without breaking required per-item failure isolation, streaming, or transaction semantics), or accidental quadratic scans on large collections where an index or map is just as simple. Reserve invasive low-level optimizations (custom memory layouts, SoA/ECS, or startup-only static allocation) for measured bottlenecks or explicit zero-jitter, real-time, or no-runtime-allocation requirements. When adding complexity for performance, establish the current throughput, response-time, and memory requirements and the relevant costs; compare paths doing the same work with matching startup, I/O, and validation scope, and state measurement scope, inputs, versions, and variability. Choose the simpler representation when the benefit is small relative to the added complexity.
 
 ## Sources
 
@@ -78,3 +80,5 @@ Choose simple values and transformations by their meaning and contracts. When ad
 - [John Ousterhout: Modular Design](https://web.stanford.edu/~ouster/cgi-bin/cs190-spring16/lecture.php?topic=modularDesign): the knowledge required by an interface, information hiding, and dependencies.
 - [Mark Seemann: Referential transparency fits in your head](https://blog.ploeh.dk/2021/07/28/referential-transparency-fits-in-your-head/): a book excerpt on completed results and the tracking cost of effects.
 - [Mark Seemann: Unit testing private helper methods](https://blog.ploeh.dk/2021/09/13/unit-testing-private-helper-methods/): extracting an internal operation while retaining tests through its public consumer.
+- [TigerStyle](https://tigerstyle.dev/): safety-driven clarity, return dimensionality, check-to-use locality, explicit bounds, and slow-boundary resource sketches.
+- [Alex Kladov (matklad): Push Ifs Up and Fors Down](https://matklad.github.io/2023/11/15/push-ifs-up-and-fors-down.html): centralizing control flow above pure and batched leaf operations.
