@@ -2,6 +2,14 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.19.3] - 2026-11-26
+
+### Changed
+- Sharpened the skill's stance on duplication and wrong abstractions in `SKILL.md` and `references/examples.md`: keep coincidental duplication separate on repetition alone (distinct from general-purpose deep operations), share duplicated rules only when they must move in lockstep (weighing missed-update risk against locality cost), and re-inline/duplicate shared helpers that accumulate caller-specific flags while keeping any lockstep rules shared.
+- Added symmetric collapse/merge rules across `SKILL.md`, `references/contracts-and-data.md`, and `references/examples.md`: reject speculative extension layers, collapse thin 1:1 pass-through wrappers and always-constant options that protect no external contract, required signature, dependency/permission/state isolation, or genuine verification seam, and merge fragmented or forwarding-only files/layers within task scope unless import, dependency-direction, convention, framework, language, loading, packaging, or build boundaries warrant keeping them separate.
+- Made computing cheaply derived live values from their single source of truth the default over storing duplicate mutable fields in `SKILL.md` and `references/contracts-and-data.md`, explicitly preserving point-in-time snapshots and owner-maintained materialized indexes/aggregates when scale or lookup frequency justifies them.
+- Updated `README.md` and platform manifests to `v0.19.3`.
+
 ## [0.19.2] - 2026-11-26
 
 ### Fixed

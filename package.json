@@ -1,6 +1,6 @@
 {
   "name": "code-locality",
-  "version": "0.19.2",
+  "version": "0.19.3",
   "description": "Agent skill for designing, reviewing, and refactoring code for clear local flow and deep boundaries.",
   "license": "BlueOak-1.0.0",
   "repository": {

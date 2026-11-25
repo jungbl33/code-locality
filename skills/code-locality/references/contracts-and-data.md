@@ -44,7 +44,7 @@ Information hiding is a separate gain from error detection. A caller can forget 
 
 ## Clarify signatures, dependencies, and substitution contracts
 
-Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove.
+Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove. Conversely, remove 1:1 pass-through interfaces, abstract base classes, or parameters that always receive the same value when they add neither external-contract or required-signature compatibility, real dependency or permission isolation, nor a genuine verification seam (such as substituting external I/O or varying a deterministic test parameter, distinct from mock-everything boilerplate).
 
 Distinguish reading a value from coupling to an owner's internal representation: returning a plain value or immutable copy ties the caller only to what the value means, whereas exposing a mutable field or representation-specific handle (even through an accessor) shifts invariant maintenance onto callers.
 
@@ -58,7 +58,7 @@ Verify compatibility at the connection point. A typed callback cannot establish 
 
 Choose representations based on actual input size and distribution, read order and frequency, the units processed together, and required lifetimes. Do not judge whether a design is data-oriented by its class count or use of maps.
 
-- Assess derived data built once and queried repeatedly, such as adjacency lists and capacity tables, by its construction and update responsibilities and its lookup benefits. Also check consistency when the source changes.
+- Materialize derived data (such as adjacency lists, lookup indexes, capacity tables, or maintained aggregates) only when input scale, lookup frequency, or hot-path invariants justify its construction and update cost over computing live from the source of truth—and keep updates consistent inside one owner when the source changes (distinguishing live derived values from point-in-time snapshots recorded for history).
 - For rules that must validate several items together, such as capacity constraints on simultaneous moves, preserve the batch-wide unit of success, failure, and application. Do not let per-item object boundaries hide that relationship.
 - A representation that removes entity IDs unnecessary for search from state keys and restores them in the result can change the algorithm's workload. Do not treat identical states as different merely to preserve object identity.
 - When passing completed results or histories between consumers, define the required read access and mutation permissions. Compare this with the cost of copying data at every use or exposing the entire mutable owner.

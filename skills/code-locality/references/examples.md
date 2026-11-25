@@ -2,7 +2,7 @@
 
 Compare the premises, choices, and behavior to preserve in cases where the decision can go either way. The examples use Python notation to make the choices concrete. Apply the target language's evaluation, scope, and resource-lifetime semantics, and compare the examples' inputs and uses with the current code.
 
-Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits, positive bounds & compound branches, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, error swallowing & scattered branching.
+Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) duplication vs. synchronized rules & targeted extraction, (6) inlining shallow helpers, (7) early exits, positive bounds & compound branches, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, error swallowing & scattered branching.
 
 ## 1. Leave an already visible flow as it is
 
@@ -166,6 +166,30 @@ Extract only the shared predicate. Leave approval, rejection, and queueing proce
 
 Nearby repetitions can also merit sharing. Suppose fixed viewport bounds and live drone placement calculate the same slot positions. Their counts intentionally differ, but offsets, orientation, and clearance must agree. Share that calculation with the count as an input, leaving bounds accumulation and sprite updates at their use sites. This gives one owner to the geometry rule and lets focused coordinate checks cover it. Different inputs do not make two implementations different policies.
 
+Conversely, when a previously shared helper starts collecting caller-specific flags because its callers evolve for different reasons, do not pile on another flag or option bag. Re-inline and duplicate the diverging formatting or flow into separate policies, keeping only genuinely synchronized rules shared:
+
+```python
+# Wrong abstraction: a "DRY" helper accumulating divergent caller flags
+def format_order_summary(
+    order: Order,
+    *,
+    for_invoice: bool = False,
+    include_internal_notes: bool = False,
+) -> str:
+    ...
+
+
+# Better: separate diverging policies while sharing only the lockstep tax rule
+def format_invoice_summary(order: Order) -> str:
+    tax = calculate_vat(order)
+    return f"Invoice #{order.id}: subtotal={order.subtotal}, vat={tax}"
+
+
+def format_admin_summary(order: Order) -> str:
+    tax = calculate_vat(order)
+    return f"Order #{order.id} ({order.status}): vat={tax}, notes={order.internal_notes}"
+```
+
 ### Extract a single-use unit when direct testing removes setup cost
 
 Regressions have repeatedly occurred in parsing a file reception procedure's length header. Corrupt inputs and size boundary cases already collected must be verified directly. The current test of the full reception procedure requires connection, authentication, and storage setup, and it is costly to determine whether a failure comes from header parsing or the surrounding environment. Extract only the following scope to meet this actual verification need.
@@ -293,7 +317,7 @@ Start with input, computation, and output together while their intermediate stat
 
 For example, a substantial input parser, constraint solver, and interactive viewer can become separate files when grammar and input construction, solving rules, and interface event and resource lifetimes can each be understood through their contracts. A small entry point owns their execution and I/O policy. Keep input types with input construction, completed-result types with solving, and interface-specific types with the viewer. The solver depends on the input contract; the viewer consumes input and result read contracts. Neither core module depends on the viewer or the entry point. Decide whether the parser and solver also benefit from separate files by the knowledge and navigation involved, not by copying this file count.
 
-This separation can be useful before a team has accumulated an independent change history. Editing the grammar need not require reading a queue implementation, and changing the display need not require understanding the parser. A schema change may still affect several consumers; compare that real contract change with accidental dependencies on internal state.
+This separation can be useful before a team has accumulated an independent change history. Editing the grammar need not require reading a queue implementation, and changing the display need not require understanding the parser. A schema change may still affect several consumers; compare that real contract change with accidental dependencies on internal state. Notice also why the thin entry point stays separate (it isolates core modules from CLI or UI framework imports), whereas forwarding-only middle layers—such as an `order_service.py` and `order_manager.py` that merely pass calls between an HTTP router and `order_repo.py` without owning invariants or external contracts—should be merged within task scope when repo-wide or framework conventions do not require them.
 
 Keep coordinate calculations, display snapshots, and interface adapters with the viewer when that is their sole knowledge owner. Use regions such as `Placement` or `Interface adapters` to make supporting definitions easy to find. A generic `Helpers` file groups implementation status rather than a coherent body of knowledge. A separate geometry module earns a place when it owns an independent coordinate contract that reduces the knowledge needed by its actual consumers. Judge each candidate helper group, including the costs of keeping it with its current owner.
 
