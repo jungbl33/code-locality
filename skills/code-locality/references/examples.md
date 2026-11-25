@@ -1,6 +1,8 @@
-# Examples for Judging Procedural Flow and Function Boundaries
+# Examples for Judging Locality, Flow, and Boundaries
 
 Compare the premises, choices, and behavior to preserve in cases where the decision can go either way. The examples use Python notation to make the choices concrete. Apply the target language's evaluation, scope, and resource-lifetime semantics, and compare the examples' inputs and uses with the current code.
+
+Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) targeted function extraction, (6) inlining shallow helpers, (7) early exits, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers & error swallowing.
 
 ## 1. Leave an already visible flow as it is
 
@@ -136,7 +138,7 @@ turn_label.setText(f"{turn}/{total_turns}")
 # endregion
 ```
 
-Here, parent and child markers show operations at different levels. Choose nesting according to each marker's meaning and scope.
+Here, parent and child markers show operations at different levels. Choose nesting according to each marker's meaning and scope. When child regions are collapsed, the parent level should still read as a short outline rather than an unbroken wall of code; if one depth accumulates too many lines or sibling steps to scan at a glance, check whether distinct subtasks deserve their own level or whether hidden intermediate state warrants a function boundary. Do not wrap uniform flat tables or arbitrary line chunks just to satisfy a count.
 
 ## 5. Extract only the scope that actually needs a separate function boundary
 
@@ -266,7 +268,7 @@ There is no isolation benefit if all intermediate values are moved into argument
 
 If a large temporary buffer remains alive while later work runs, check its actual references and retention cost and shorten its lifetime. Return values, aliases, and callbacks can retain an object even after a function returns, so check the last reference and the resource cleanup paths.
 
-## 9. Judge function boundaries and file boundaries separately
+## 9. Judge function, file, and directory boundaries separately
 
 Start with input, computation, and output together while their intermediate state and order need to be understood together. A function can contain working tables, queues, and candidates behind inputs and completed results. Reassess the file arrangement as well: a function boundary establishes a callable operation, while a file boundary can establish a focused workspace and dependency direction.
 
@@ -275,6 +277,8 @@ For example, a substantial input parser, constraint solver, and interactive view
 This separation can be useful before a team has accumulated an independent change history. Editing the grammar need not require reading a queue implementation, and changing the display need not require understanding the parser. A schema change may still affect several consumers; compare that real contract change with accidental dependencies on internal state.
 
 Keep coordinate calculations, display snapshots, and interface adapters with the viewer when that is their sole knowledge owner. Use regions such as `Placement` or `Interface adapters` to make supporting definitions easy to find. A generic `Helpers` file groups implementation status rather than a coherent body of knowledge. A separate geometry module earns a place when it owns an independent coordinate contract that reduces the knowledge needed by its actual consumers. Judge each candidate helper group, including the costs of keeping it with its current owner.
+
+For example, if `parser.py` reaches 1,800 lines mostly because of a 1,200-line fixture table or test suite, moving those tests or static tables out restores navigation without tearing the parser's internal state across files; if it is long because grammar, HTTP transport, and rendering live together, split those knowledge owners instead. Likewise, keep an 18-file `cli/commands/` directory of independent subcommands flat rather than inventing `group_a/` and `group_b/`, while grouping mixed billing, auth, and reporting files into domain subdirectories once the listing stops scanning as a single list.
 
 ## 10. APIs that require callable values
 
@@ -288,4 +292,113 @@ Connect an existing callable directly when it already has the required behavior 
 
 When a framework requires an adapter type, arrange related definitions by the work they support so they can be found together. Mark meaningful suboperations rather than wrapping each complete definition in a region that repeats its name.
 
-Use the target language's or library's resource-management constructs to bind cleanup to the operation's lifetime. Account for partial construction failures that happen before normal body execution.
+For adapter cleanup lifetimes and partial construction failures, follow [execution boundaries](execution-boundaries.md).
+
+## 11. Untangle mutual knowledge and replace field leaks with domain operations
+
+Two components can require understanding each other in a circle even when there is no sibling module import cycle—for example, a parent module's `Tasks` and a child module's `Timers` that call into each other directly.
+
+```python
+# Before: Timers directly knows Tasks, while Tasks also knows Timers.
+class Timers:
+    def fire_due(self, now: int, tasks: Tasks) -> None:
+        for task_id in self._pop_due(now):
+            tasks.wake(task_id)
+
+
+# After: Timers reports due IDs; the coordinating caller drives both.
+class Timers:
+    def pop_due(self, now: int) -> list[int]:
+        ...
+
+
+def tick(now: int, timers: Timers, tasks: Tasks) -> None:
+    for task_id in timers.pop_due(now):
+        tasks.wake(task_id)
+```
+
+If two small peers genuinely form one cohesive concept inside a single module, keeping them together under one owner is clearer than inventing indirection. When mutually dependent components span modules or grow hard to hold in mind, lift their coordination to a caller above both so dependencies become one-way.
+
+Similarly, when a type maintains invariants across several fields—such as a queue tracking its storage, head offset, and limit—external code that mutates or indexes those fields spreads invariant maintenance across every caller. Replacing direct access with per-field getters and setters (such as `queue.items().append(task)` or `queue.set_head(...)`) only hides the syntax while keeping the same coupling.
+
+```python
+class RunQueue:
+    def push(self, task: Task) -> None:
+        ...
+
+    def pop(self) -> Task | None:
+        ...
+
+    def backlog(self) -> int:
+        return len(self._items) - self._head
+```
+
+Notice that a small method such as `backlog()` is legitimate because it serves the deeper `RunQueue` boundary without leaking `_items` or `_head`. Plain value reads that only depend on what a value is (such as reading an immutable `limit`)—and plain data records without maintained invariants—do not need wrapper accessors.
+
+## 12. Distinguish deep boundaries from temporal splits, multiplexers, and error swallowing
+
+### Temporal split with information leakage vs. one syntax owner
+
+Splitting sequential steps across modules creates information leakage when both halves depend on the same internal format rules:
+
+```python
+# Leaky temporal split across two modules sharing '\' escape rules:
+#   line_reader.py strips '#' comments (respecting '\#') and joins trailing '\'
+#   kv_parser.py splits on unescaped '=' and unescapes '\#', '\=', '\\'
+
+# Cohesive boundary: one config loader owns the syntax end to end.
+def load_config(raw_text: str) -> Config:
+    ...
+```
+
+Changing escape syntax now edits one owner instead of two. By contrast, Example 9's parser, solver, and viewer can span files because the solver consumes a validated domain model and knows nothing about file syntax.
+
+### Collapsed multiplexer vs. orthogonal operations
+
+Do not mistake fewer exported names for a narrower interface. Collapsing distinct operations behind mode flags or action strings only moves interface complexity into parameters:
+
+```python
+# Shallow multiplexer: fewer names, same or higher caller knowledge.
+def manage_cache(action: str, key: str | None = None, ttl: int | None = None) -> object:
+    ...
+
+
+# Deeper interface: small orthogonal operations with clear contracts.
+class Cache:
+    def get(self, key: str) -> bytes | None:
+        ...
+
+    def put(self, key: str, value: bytes, ttl: int) -> None:
+        ...
+
+    def purge_expired(self) -> int:
+        ...
+```
+
+True narrowing removes intermediate steps and concepts callers previously had to coordinate (such as replacing separate open, scan, decode, and verify calls with one `load` operation).
+
+### Clean edge-case absorption vs. silent error swallowing
+
+Absorbing an edge case inside a boundary is deep only when there is one domain-valid total behavior callers want—not when it hides corrupt data or failed effects:
+
+```python
+# Absorbable edge case on a deep owner: removing an absent key is a valid no-op
+# while present keys cleanly drop both value and expiry tracking.
+class Cache:
+    def discard(self, key: str) -> None:
+        self._values.pop(key, None)
+        self._expiries.pop(key, None)
+
+
+# Non-absorbable failure: clean EOF returns None, while corrupt wire data must
+# raise so the caller logs and closes the connection instead of confusing both.
+def read_frame(stream: ByteStream) -> Frame | None:
+    header = stream.read_exact_or_eof(4)
+    if header is None:
+        return None
+    if not header.startswith(MAGIC):
+        raise FrameDecodeError("invalid magic header")
+    ...
+```
+
+And remember that narrowing an outer entry point is only half the work: inspect internal state coupling inside the boundary separately (as with `render()` and shared playback state in Example 10).

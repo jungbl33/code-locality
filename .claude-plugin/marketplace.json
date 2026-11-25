@@ -1,0 +1,19 @@
+{
+  "name": "code-locality",
+  "owner": {
+    "name": "JaybinL33"
+  },
+  "metadata": {
+    "description": "Code Locality agent skill for reducing reading and state-tracking effort."
+  },
+  "plugins": [
+    {
+      "name": "code-locality",
+      "source": "./",
+      "description": "Structure new code and refactor existing code to reduce reading and state-tracking effort.",
+      "version": "0.18.0",
+      "license": "BlueOak-1.0.0",
+      "repository": "https://github.com/JaybinL33/code-locality"
+    }
+  ]
+}

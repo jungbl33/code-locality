@@ -1,12 +1,14 @@
 ---
 name: code-locality
-description: Structure new code and refactor existing code to reduce reading and state-tracking effort. Use when choosing comments, regions, variables, functions, objects, or file boundaries.
+description: Structure new code and refactor existing code to reduce reading and state-tracking effort. Use when choosing comments, regions, variables, functions, objects, or file and directory boundaries.
 license: BlueOak-1.0.0
+metadata:
+  version: "0.18.0"
 ---
 
 # Code Locality
 
-Choose the structure that reduces reading, state-tracking, and change effort while preserving required contracts. Use a classless procedure in one source file, organized around one main function, as the default starting arrangement. Introduce functions, objects, or separate files from the initial design, and retain existing boundaries, when their information hiding, state ownership, or contracts provide a net benefit. Keep calculations, state changes, and execution order that must be understood together close together.
+Choose the structure that reduces reading, state-tracking, and change effort while preserving required contracts. Use a classless procedure in one source file, organized around one main function, as the default starting arrangement when a broader interface is not required. Introduce functions, objects, or separate files from the initial design—and retain existing boundaries—when their depth, state ownership, checkable contracts, verification needs, or synchronized rules provide a net benefit. Keep calculations, state changes, and execution order that must be understood together close together.
 
 Apply these criteria in the target language and its required calling and ownership conventions. Examples illustrate structural choices; use the language's own constructs for the same roles.
 
@@ -14,15 +16,38 @@ Apply these criteria in the target language and its required calling and ownersh
 
 Read the target code and its consumers. Identify the meaning, state relationships, or implementation knowledge the reader must track. Compare the current arrangement with the smallest change that relieves that burden, including the navigation, state transfer, and coordination it adds. Preserve code whose meaning and flow are already clear.
 
-Review concentrated state and branching, including shared fields and captures. Use diagnostic counts to locate relationships worth inspecting; moving state into a container or adding forwarding calls can change a score without reducing those relationships. Decide from present requirements and consumers. A useful boundary can earn its place before an incident or a second consumer exists.
+Inspect concentrated state and branching, including shared fields and captures, and inspect orientation at each zoom level:
+
+- Folding child regions still leaves roughly a screenful of unbroken code (around 40–50 lines).
+- Sibling regions, top-level definitions, or directory entries exceed what a reader can scan at a glance (roughly 7–15 items).
+- Reaching the code you are changing requires scrolling past unrelated knowledge owners, large static tables, or large test suites in one file.
+
+Use these scales and diagnostic counts to locate relationships worth inspecting, never as hard caps. Do not add arbitrary or redundant regions, excessive region nesting, shallow step-splitting helpers, grab-bag `helpers`/`utils` modules or directories, state containers, forwarding calls, or compressed expressions just to satisfy a count. Keep uniform flat collections (such as dispatch tables or peer command files) flat when grouping adds no domain meaning. Decide from present requirements and consumers; a useful boundary can earn its place before an incident or a second consumer exists.
 
 Read the relevant reference under these conditions:
 
-- When a naming, grouping, or extraction choice is unclear, consult the matching [decision example](references/examples.md) and compare its inputs and consumers with the current code.
-- When considering types, interfaces, object boundaries, policies for each kind, data representation, or a change motivated by performance, read [contracts and data costs](references/contracts-and-data.md) and inspect the affected contracts and processing paths.
-- When work is deferred or concurrent, or when changing callback state, resource ownership, or failure/retry boundaries, read [execution boundaries](references/execution-boundaries.md). Trace when work finishes, who retains it, and what effects remain after failure.
+- When a choice about naming, regions, variables, extraction, inlining, early exits, callables, boundary depth, tangles, field leaks, or file and directory layout is unclear, consult the matching [decision example](references/examples.md) and compare its inputs and consumers with the current code.
+- When considering types, interfaces, object boundaries, policies for each kind, data representation, speculative extensibility, or performance-motivated structure, read [contracts and data costs](references/contracts-and-data.md) and inspect the affected contracts and processing paths.
+- When returning lazy iterators/streams or deferred/concurrent work, changing callback captures or resource ownership, or designing failure, retry, or multi-step atomicity/rollback boundaries, read [execution boundaries](references/execution-boundaries.md). Trace when work finishes, who retains it, and what effects remain after failure.
 
 Respect the user's scope and required interfaces. Ask when missing domain meaning or scope would change the result.
+
+## Judge boundary depth
+
+A boundary—whether a function, object, file, or module—is deep when the complexity it absorbs and lets callers forget (internal representation, invariants, edge cases, algorithms, and cleanup) clearly exceeds the contract callers must know to use it safely (inputs, outputs, preconditions, call order, state changes, aliases, failures, and navigation).
+
+When deciding on depth alone, use this split (narrower boundaries require one of the specific operational or interface justifications below):
+
+- **Keep code flat (with `region`s when grouping helps)** when surrounding code still needs the intermediate state, exact ordering, or implementation details to read or change safely.
+- **Introduce or retain a deep boundary** (even for one caller) when callers can rely on a small, stable contract without opening the implementation.
+
+Judge depth at the level of the whole boundary relative to its contract, not by counting exports or private helpers: a module or type with several orthogonal, self-contained operations can be deep, while a single-function facade over leaky flags is shallow. Reject or revise boundaries that fall into these traps:
+
+- **Shallow decomposition.** Learning the contract costs nearly as much as reading the body, or callers must still open the definition to use it safely. This does not rule out short operations justified by synchronized changing rules, direct verification, checkable contracts, or small interface operations that expose a permitted domain operation of a deeper enclosing object or module without leaking internal representation (not shallow internal step-splitting helpers).
+- **Information leakage and temporal splits.** Separate boundaries share knowledge of the same internal format, protocol, or invariant—or split sequential steps that still depend on the same internal representation—so changing one design decision forces edits in both (unlike pipeline stages separated by a stable, representation-hiding domain contract, such as parser → solver).
+- **Collapsed multiplexers.** Reducing entry-point count by stuffing mode flags, action strings, option bags, or unrelated commands into one function only hides width inside parameters. True narrowing eliminates concepts and steps callers previously had to coordinate.
+- **Pushed-up complexity (without silent error swallowing).** Requiring callers to handle internal invariants, boilerplate ordering, or edge cases the boundary can absorb makes the interface shallow. Absorb an edge case only when one domain-valid total behavior fits callers without silent data loss, corruption, masked misuse, or dropped effects; report genuine contract violations and failures callers must act on explicitly.
+- **Tangled internals behind a narrow facade.** A narrow external entry point does not excuse tangled shared state or mutual coupling inside the boundary; inspect internal ownership, state isolation, and completed-result flows separately from the outer contract.
 
 ## Use comments to expose meaning and tasks
 
@@ -38,9 +63,9 @@ Use the format appropriate to the comment's purpose, with the target language's 
 | Tool directives | Follow the checker's or linter's required markers and placement. |
 | Disabled code | Check why the code was retained temporarily and whether it is still needed. Remove it when that need has ended; obtain missing usage or background information when it affects the decision. |
 
-Name an expression when the reader would otherwise repeatedly infer its meaning. Let clear names and structure speak for themselves. Explanation, contract, and work comments can share a standalone-line format, so assess their content and target together.
+Name an expression when the reader would otherwise repeatedly infer its meaning—even if the meaning is technically inferable from the code. Let already-clear names and structure speak for themselves. Explanation, contract, and work comments can share a standalone-line format, so assess their content and target together.
 
-Place a region where dependencies and execution order form one task and the boundary or folding helps understanding. Nest regions by the same criteria when expanding a parent reveals useful subtasks. Remove markers that repeat a function, control statement, or clear assignment over the same range. Retain subdivisions that expose distinct work.
+Place a region where dependencies and execution order form one task and the boundary or folding benefit outweighs its two markers and maintenance cost. Do not mark every section uniformly; marking everything with equal weight blurs important boundaries. Nest regions by the same criteria when expanding a parent reveals useful subtasks, and check that the folded outline at each depth remains scannable without splitting uniform lists or adding arbitrary wrapper layers. Remove markers that repeat a function, control statement, or clear assignment over the same range.
 
 Check that both markers belong to the intended task and scope. When folding matters to the task, confirm marker syntax and nested fold ranges in the target editor.
 
@@ -54,38 +79,39 @@ Preserve evaluation timing, count, order, and short-circuiting when rearranging 
 
 ## Make functions hide useful complexity
 
-Extract when a caller can use an operation through its contract and skip implementation decisions or intermediate state. Count inputs, results, failures, state changes, aliases, captures, and required call order in that contract. Useful benefits include:
+Extract a function either to establish a deep boundary (passing the depth bar above) or to satisfy a specific operational boundary need:
 
-- **Information hiding.** A completed result lets the caller forget the calculation. A single-use pure function can provide this benefit without a separate direct test.
+- **Information hiding (deep boundary).** A completed result lets the caller forget non-trivial calculation decisions or mechanics. A single-use pure function can provide this benefit without a separate direct test.
+- **State isolation (deep boundary).** A boundary contains non-trivial intermediate state and invariants that local placement, names, and regions leave exposed, handing consumers only the results and permitted changes they need.
 - **Direct verification.** Concrete error or boundary cases need to be supplied directly to this unit, and verification through the outer procedure makes setup or failure diagnosis costly. Distinguish a current verification need from an existing test's direct call.
-- **Checkable contracts.** The boundary catches incompatible connections, invalid states, or omitted changes beyond existing annotations and checks. A low-cost guarantee can justify one use.
+- **Checkable contracts.** The boundary catches plausible incompatible connections, invalid states, or omitted changes beyond existing annotations and checks. A low-cost guarantee against a real misuse risk can justify one use.
 - **Rules that must change together.** The amount, distribution, and change frequency of repeated rules create a substantial risk or burden of missed updates. Compare centralized maintenance with checking nearby repetitions directly.
-- **State isolation.** A boundary contains intermediate state and invariants that local placement, names, and regions leave exposed. Its consumers receive the results and permitted changes they need.
 
-Extract only the scope that provides the benefit. Use regions when a section gains a name and grouping. If a helper receives every intermediate value or a generic state container, count the state its caller still coordinates. To share a decision rule, extract that decision and keep surrounding processing order at each use site.
+Extract only the scope that provides the benefit. Use regions when a section only gains a name and grouping. If a helper receives every intermediate value or a generic state container, count the state its caller still coordinates. To share a decision rule, extract that decision and keep surrounding processing order at each use site.
 
-Give each extracted function an understandable contract or an obvious supporting role. Keep supporting definitions near their principal operation and group them in regions named for that work. Include these helpers in the file-boundary assessment.
+Every extracted standalone function or internal helper must satisfy these criteria and carry an understandable contract (distinct from a deep owner's interface operations or API-required callables). Keep private helpers that support one principal operation near it in a region named for that work, arrange definitions so their existence and roles are easy to scan, and include helpers in the file-boundary assessment.
 
-Provide a callable when an API requires one. Choose its definition's visibility, captured environment, and execution contract separately. Prefer an existing callable that already fits. Keep definitions and registrations close enough to read their contracts together, and arrange functions and types so their existence and roles are easy to scan.
+Provide a callable when an API requires one. Choose its definition's visibility, captured environment, and execution contract separately. Prefer an existing callable that already fits, and keep definitions and registrations close enough to read their contracts together.
 
-## Give objects and files a role
+## Give objects, files, and directories a role
 
-Choose objects to protect valid construction, invariants, permitted transitions, resource ownership, or an actual object protocol. Inspect their construction and mutation paths for the guarantee the current consumer needs.
-
-Split files when a cohesive body of knowledge can be read and changed through a limited contract, and that focused workspace is worth the navigation, initialization, and dependency costs. Independent distribution, loading, builds, or an external module contract can also establish a file's role.
-
-For each split, identify its knowledge, inputs and results, and permitted dependency direction. Keep intermediate state and decisions maintained together with their owner. Sequential work or a shared public data contract can span files. Revise boundaries that expose unfinished state or create circular dependencies.
-
-Place supporting functions with their knowledge owner. Give a group its own file when it supplies an independently useful contract; otherwise keep it with that owner. Place shared types and policies with the boundary that defines and maintains them.
+- **Objects.** Choose objects to protect valid construction, invariants, permitted transitions, resource ownership, or an actual object protocol. When outside code mutates, indexes, or drives operations on fields of a state-owning type—or orchestrates many fine-grained steps against one owner—do not wrap each field or step in a getter, setter, or pass-through; consolidate callers' usage patterns into a narrower set of permitted domain operations. Plain value reads that only depend on what the data is, and plain data records without protected invariants, do not need artificial accessors.
+- **Files.** Split files when a cohesive body of knowledge can be read and changed through a limited contract worth the navigation, initialization, and dependency costs, or when external packaging, loading, or builds require it. Before splitting a single cohesive owner in a long file, check whether mixed knowledge owners, large static tables, or large test suites drive its size. Keep supporting functions, shared types, and policies with their knowledge owner unless a group supplies an independently useful contract.
+- **Dependencies and tangles.** For each split, define its knowledge, contract, and permitted dependency direction. Sequential stages can span files when each hides its representation behind a stable domain contract, not when stages share internal format rules or unfinished state. Revise boundaries that expose unfinished state, create circular imports, or leave components in a mutual-knowledge cycle even without a file cycle (such as parent and child modules or peer types). Resolve a tangle by uniting peers only when they are small and form one cohesive concept; otherwise lift coordination to a higher-level caller or isolate state owners so dependencies flow one way.
+- **Directories.** Group files into subdirectories by domain or knowledge boundary when a directory grows too wide to scan as a list, while leaving uniform peer sets (such as independent commands, handlers, or migrations) flat unless sub-grouping clarifies their roles.
 
 ## Invert conditions
 
-Apply an early exit when it exposes the important path and reduces the conditions a reader must remember through a long block. Compare the original flow with the cost of understanding the inverted condition, comparing equivalent branches, and tracking exit points. Preserve common follow-up work, state updates, resource cleanup, and the effects of `break` and `continue`. Retain the original branching structure when inversion would duplicate or skip follow-up work.
+Apply an early exit when it exposes the important path and reduces the conditions a reader must remember through a long block. Do not invert conditions merely to reduce indentation depth. Compare the original flow with the cost of understanding the inverted condition, comparing equivalent branches, and tracking exit points. Preserve common follow-up work, state updates, resource cleanup, and the effects of `break` and `continue`. Retain the original branching structure when inversion would duplicate or skip follow-up work.
 
 ## Finish the change
 
 Preserve behavior and contracts beyond the requested changes. Adapt affected internal calls and tests within scope while retaining regression inputs, expected results, and failure invariants. Preserve interfaces required by external consumers and frameworks. Where equivalence is uncertain, check inputs or paths that expose the difference.
 
-Choose checks from the change's effects. Compare comments with their targets; check affected behavior for executable documentation, tool directives, or code. Use relevant existing project checks. Exercise internal operations through public calls when they cover the required behavior, or choose a direct boundary when it materially improves verification.
+Choose checks from the change's effects. Compare comments with their targets; verify affected code, tool directives, and executable documentation such as doctests. Use relevant existing project checks. Exercise internal operations through public calls when they cover the required behavior, or choose a direct boundary when it materially improves verification.
 
-Reread the changed section for meaning, state tracking, and definition lookup. Check added contracts with relevant misuse or omissions. Finish when the change works at its use sites and affected checks pass. Report consequential choices and the actual verification scope, including checks that could not run.
+After applying the task's constraints, audit the finished change before closing:
+
+- **Caller-side depth:** Trace changed flows through their use sites and compare the implementation knowledge and intermediate state callers can now skip against the contract knowledge, definition lookups, state coordination, and cleanup obligations that remain or were added. Revisit boundaries that only relocate those burdens without one of the explicit verification, contract, synchronized-rule, required-interface, or enclosing-owner justifications—or that leak shared design decisions across splits.
+- **Internal quality and contracts:** Inspect internal state coupling inside any boundary you kept or introduced, and test added contracts against plausible misuse or omissions.
+- **Completion report:** Finish when the chosen structure addresses the identified reading or state-tracking burden, works at its use sites, and affected checks pass. Report consequential choices and distinguish structural judgments from behavior checks, including checks that could not run.

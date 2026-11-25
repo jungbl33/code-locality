@@ -1,0 +1,21 @@
+{
+  "name": "code-locality",
+  "version": "0.18.0",
+  "description": "Agent skill for structuring code to reduce reading and state-tracking effort.",
+  "license": "BlueOak-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JaybinL33/code-locality.git"
+  },
+  "keywords": [
+    "pi-package",
+    "agent-skills",
+    "code-locality",
+    "refactoring"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}

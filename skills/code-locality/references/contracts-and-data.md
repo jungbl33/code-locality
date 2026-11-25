@@ -1,6 +1,6 @@
 # Contracts and data choices
 
-Read this when changing types, objects, interfaces, or data representations. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
+Read this when changing types, interfaces, object boundaries, policies for each kind, data representations, speculative extensibility, or performance-motivated structure. Choose boundaries by comparing the guarantees gained along the affected construction, mutation, and consumption paths with the costs of reading, changing, and running the code.
 
 ## Meaning and missed updates
 
@@ -34,7 +34,7 @@ Identify the error or relationship the consumer should stop checking. Choose the
 | Permit different data or operations in different states. | A finite variant or stage-specific type. | Impossible combinations are excluded and required handling is checked. Several independent flags may still admit invalid combinations. |
 | Give a consumer access without modification authority. | Narrow inputs or a read-only view. | The permitted access restricts changes to the required data, including relevant nested values. Other aliases may still change what it observes. |
 | Preserve contents from one point in time. | A snapshot or immutable result. | Later changes cannot affect the required contents, including nested values. A stored reference or read-only view may remain live. |
-| Maintain related values across several calls. | An owner with permitted operations. | Construction and every permitted transition preserve the relationships. Collecting public fields in an object does not restrict changes. |
+| Maintain related values across several calls. | An owner with permitted operations. | Construction and every permitted transition preserve the relationships. Collecting public fields in an object—or exposing mutable fields through per-field getters and setters—does not protect invariants. |
 
 A one-use range that validates its bounds and prevents later changes can earn a value boundary. A request-building operation that finishes all validation before returning may instead need only local working state and a completed result. Choose by the consumer's guarantee rather than adding both a builder object and a validated wrapper automatically.
 
@@ -45,6 +45,8 @@ Information hiding is a separate gain from error detection. A caller can forget 
 ## Limit dependency and substitution contracts
 
 Choose an interface for what its consumer must be allowed to know and do. A single implementation can justify a read-only contract or independence from an external representation. Check that the consumer actually uses that limited contract; giving that consumer the concrete owner can restore the coupling or authority the boundary was meant to remove.
+
+Distinguish reading a value from coupling to an owner's internal representation: returning a plain value or immutable copy ties the caller only to what the value means, whereas exposing a mutable field or representation-specific handle (even through an accessor) shifts invariant maintenance onto callers.
 
 For one varying decision, compare a function parameter with an interface containing several operations. For a closed set of alternatives, compare explicit variants and policy selection with dynamic dispatch. Use a generic parameter when it preserves a needed relationship between input and output types; keep a concrete type when that is the current contract. Evaluate inheritance by its current subtype, extension, or implementation-sharing contract. Include inherited state and override call order in that contract, and compare shared functions or delegation when they provide the required behavior.
 

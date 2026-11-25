@@ -1,0 +1,18 @@
+{
+  "name": "code-locality",
+  "version": "0.18.0",
+  "description": "Structure new code and refactor existing code to reduce reading and state-tracking effort.",
+  "author": {
+    "name": "JaybinL33",
+    "url": "https://github.com/JaybinL33"
+  },
+  "repository": "https://github.com/JaybinL33/code-locality",
+  "license": "BlueOak-1.0.0",
+  "keywords": [
+    "code-locality",
+    "refactoring",
+    "deep-modules",
+    "software-design",
+    "agent-skills"
+  ]
+}
