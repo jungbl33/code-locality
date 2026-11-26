@@ -2,15 +2,15 @@
 
 Compare the premises, choices, and behavior to preserve in cases where the decision can go either way. The examples use Python notation to make the choices concrete. Apply the target language's evaluation, scope, and resource-lifetime semantics, and compare the examples' inputs and uses with the current code.
 
-Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) duplication vs. synchronized rules & targeted extraction, (6) inlining shallow helpers, (7) early exits, positive bounds & compound branches, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, error swallowing & scattered branching.
+Index: (1) already-clear flow, (2) inline expression naming, (3) variable retention & short-circuiting, (4) regions & nested folding, (5) duplication vs. synchronized rules & targeted extraction, (6) inlining shallow helpers, (7) early exits, positive bounds & compound branches, (8) local placement vs. state isolation, (9) function, file & directory layout, (10) callables & adapters, (11) mutual-knowledge tangles & field leaks, (12) deep boundaries vs. temporal splits, multiplexers, error swallowing & scattered branching, (13) traceable control flow, decorators, bounded retries, ambient state & Pure DI, (14) boundary parsing, valid construction & explicit states, (15) test locality (DAMP) & behavioral assertions.
 
 ## 1. Leave an already visible flow as it is
 
 In this example, `load`, `normalize`, and `save` are library APIs already in use.
 
 ```python
-data = load()
-normalized = normalize(data)
+records = load()
+normalized = normalize(records)
 save(normalized)
 ```
 
@@ -317,11 +317,11 @@ Start with input, computation, and output together while their intermediate stat
 
 For example, a substantial input parser, constraint solver, and interactive viewer can become separate files when grammar and input construction, solving rules, and interface event and resource lifetimes can each be understood through their contracts. A small entry point owns their execution and I/O policy. Keep input types with input construction, completed-result types with solving, and interface-specific types with the viewer. The solver depends on the input contract; the viewer consumes input and result read contracts. Neither core module depends on the viewer or the entry point. Decide whether the parser and solver also benefit from separate files by the knowledge and navigation involved, not by copying this file count.
 
-This separation can be useful before a team has accumulated an independent change history. Editing the grammar need not require reading a queue implementation, and changing the display need not require understanding the parser. A schema change may still affect several consumers; compare that real contract change with accidental dependencies on internal state. Notice also why the thin entry point stays separate (it isolates core modules from CLI or UI framework imports), whereas forwarding-only middle layers—such as an `order_service.py` and `order_manager.py` that merely pass calls between an HTTP router and `order_repo.py` without owning invariants or external contracts—should be merged within task scope when repo-wide or framework conventions do not require them.
+This separation can be useful before a team has accumulated an independent change history. Editing the grammar need not require reading a queue implementation, and changing the display need not require understanding the parser. A schema change may still affect several consumers; compare that real contract change with accidental dependencies on internal state. Notice also why the thin entry point stays separate (it isolates core modules from CLI or UI framework imports), whereas forwarding-only middle layers—such as an `order_service.py` and `order_manager.py` that merely pass calls between an HTTP router and `order_repo.py` without owning invariants or external contracts—should be merged within task scope unless concrete external import contracts, dependency-direction boundaries, or framework or build requirements warrant keeping them separate.
 
 Keep coordinate calculations, display snapshots, and interface adapters with the viewer when that is their sole knowledge owner. Use regions such as `Placement` or `Interface adapters` to make supporting definitions easy to find. A generic `Helpers` file groups implementation status rather than a coherent body of knowledge. A separate geometry module earns a place when it owns an independent coordinate contract that reduces the knowledge needed by its actual consumers. Judge each candidate helper group, including the costs of keeping it with its current owner.
 
-For example, if `parser.py` reaches 1,800 lines mostly because of a 1,200-line fixture table or test suite, moving those tests or static tables out restores navigation without tearing the parser's internal state across files; if it is long because grammar, HTTP transport, and rendering live together, split those knowledge owners instead. Likewise, keep an 18-file `cli/commands/` directory of independent subcommands flat rather than inventing `group_a/` and `group_b/`, while grouping mixed billing, auth, and reporting files into domain subdirectories once the listing stops scanning as a single list.
+For example, if `parser.py` reaches 1,800 lines mostly because of a 1,200-line fixture table or test suite, moving those tests or static tables out restores navigation without tearing the parser's internal state across files; if it is long because grammar, HTTP transport, and rendering live together, split those knowledge owners instead. Likewise, keep an 18-file `cli/commands/` directory of independent subcommands flat rather than inventing `group_a/` and `group_b/`, while grouping mixed billing, auth, and reporting files into feature/domain subdirectories (`billing/`, `auth/`, `reporting/`) rather than technical-role folders (`models/`, `services/`, `controllers/`, `utils/`) so editing or deleting one feature touches one place instead of scattering edits across directories (unless framework paths require otherwise).
 
 ## 10. Scope callables and adapters to the API contract
 
@@ -360,7 +360,7 @@ def tick(now: int, timers: Timers, tasks: Tasks) -> None:
         tasks.wake(task_id)
 ```
 
-If two small peers genuinely form one cohesive concept inside a single module, keeping them together under one owner is clearer than inventing indirection. When mutually dependent components span modules or grow hard to hold in mind, lift their coordination to a caller above both so dependencies become one-way.
+If two small peers genuinely form one cohesive concept inside a single module, keeping them together under one owner is clearer than inventing indirection. When mutually dependent components span modules or grow hard to hold in mind, lift their coordination to a caller above both so dependencies become one-way. Note that when a lower component owns asynchronous event-loop timers or OS callbacks (which cannot be polled from a synchronous loop), passing a narrow host callback record with zero reverse imports is clean one-way inversion of control, not a mutual-knowledge tangle.
 
 Similarly, when a type maintains invariants across several fields—such as a queue tracking its storage, head offset, and limit—external code that mutates or indexes those fields spreads invariant maintenance across every caller. Replacing direct access with per-field getters and setters (such as `queue.items().append(task)` or `queue.set_head(...)`) only hides the syntax while keeping the same coupling.
 
@@ -481,3 +481,163 @@ Here `_compute_settlement_batch` earns its boundary by hiding the shared rate sn
 ### Tangled internals behind a narrow facade vs. isolated internal state
 
 Narrowing an outer entry point is only half the work: inspect internal state coupling inside the boundary separately (as with `render()` and shared playback state in Example 10).
+
+## 13. Keep control flow traceable and dependencies explicit
+
+### Hidden ambient state and event buses vs. explicit dependencies and direct calls
+
+When downstream steps must run in order or share a failure unit, hiding them behind an in-process event bus—while reading ambient clock and environment state deep inside the function—hides both inputs and side effects from readers and tests:
+
+```python
+# Before: hidden ambient inputs and untraceable in-process event dispatch
+def place_order(order: Order) -> None:
+    if os.environ["PROMO_REGION"] == order.region and datetime.now() < order.promo_ends:
+        order.discount = 500
+    event_bus.emit("order_placed", order)
+
+
+# After: explicit composition-root dependencies and visible direct workflow calls
+def place_order(
+    order: Order,
+    *,
+    now: datetime,
+    promo_region: str,
+    inventory: Inventory,
+    ledger: Ledger,
+    metrics: Metrics,
+    logger: Logger,
+) -> None:
+    if order.region == promo_region and now < order.promo_ends:
+        order.discount = 500
+    inventory.reserve(order)
+    ledger.post(order)
+    try:
+        metrics.record_order(order.id)
+    except TelemetryError as exc:
+        logger.warning("order metric dropped", extra={"order_id": order.id, "error": exc})
+```
+
+At startup (the composition root), parse and validate `promo_region` once alongside `inventory`, `ledger`, `metrics`, and `logger`, wiring them with plain calls (Pure DI). Notice that telemetry isolation is enforced in code (catching only `TelemetryError` and logging once at the absorbing boundary rather than asserting isolation in a comment) so a telemetry outage cannot fail an already-posted order. Use explicit durable queues or brokers when asynchronous decoupling is required.
+
+### Stacked order-sensitive decorators vs. explicit transaction and retry scope
+
+Stacking `@retry` and `@transactional` hides whether each retry opens a fresh transaction or runs inside a half-rolled-back scope. Make execution and failure boundaries visible inline:
+
+```python
+# Before: order-sensitive decorator stack hides retry vs. transaction scope
+@retry(max_attempts=3)
+@transactional
+def settle_invoice(invoice_id: InvoiceId) -> None:
+    ...
+
+
+# After: bounded retry and transaction scope read top-to-bottom
+def settle_invoice(invoice_id: InvoiceId, db: Database) -> None:
+    for attempt in range(MAX_SETTLE_ATTEMPTS):
+        try:
+            with db.transaction() as tx:
+                _apply_settlement(tx, invoice_id)
+            return
+        except TransientDbError:
+            if attempt + 1 == MAX_SETTLE_ATTEMPTS:
+                raise
+```
+
+Notice how `settle_invoice` catches only `TransientDbError` inside a bounded loop and re-raises on exhaustion without log-and-rethrow, so programmer bugs fail fast and the top-level isolation boundary logs once.
+
+## 14. Parse at boundaries, construct valid objects, and eliminate boolean soup
+
+### Shotgun checks and two-phase setup vs. boundary parsing and valid construction
+
+Creating a half-initialized object forces every caller to remember setup order and every method to repeat guard checks. Parse untrusted input once at the boundary and return a ready-to-use handle from a factory:
+
+```python
+# Before: raw string flows inward and Client starts unusable
+class Client:
+    def __init__(self) -> None:
+        self._endpoint: str | None = None
+        self._conn: Connection | None = None
+
+    def configure(self, raw_url: str) -> None:
+        self._endpoint = raw_url
+
+    def connect(self) -> None:
+        if self._endpoint is None:
+            raise RuntimeError("configure() must be called first")
+        self._conn = open_connection(self._endpoint)
+
+
+# After: parse once at the boundary and construct only valid connected handles
+def parse_endpoint(raw_url: str) -> Endpoint:
+    ...
+
+
+class Client:
+    def __init__(self, conn: Connection) -> None:
+        self._conn = conn
+
+    @classmethod
+    def connect(cls, endpoint: Endpoint) -> "Client":
+        return cls(open_connection(endpoint))
+```
+
+No comment apologizing for call order (`# Must call configure() first`) is needed once invalid construction is impossible; keeping `__init__(self, conn)` accepting an already-valid `Connection` also lets tests inject a fake connection cleanly while production callers use `Client.connect(endpoint)`. Do not create 1:1 DTO/Model duplicates when an external schema already matches a simple CRUD record without polluting domain invariants.
+
+### Boolean soup vs. explicit state variants
+
+Independent booleans and nullable fields admit impossible combinations (such as `is_loading=True` with `error="timeout"`). Model mutually exclusive lifecycle stages as explicit variants while leaving truly orthogonal attributes (such as `email_verified` and `mfa_enabled`) as separate fields:
+
+```python
+# Before: 4 fields admit invalid combinations every consumer must defend against
+@dataclass
+class FetchState:
+    is_loading: bool
+    is_error: bool
+    payload: Payload | None
+    error: str | None
+
+
+# After: each lifecycle stage carries only the fields valid in that stage
+@dataclass(frozen=True)
+class Idle:
+    pass
+
+
+@dataclass(frozen=True)
+class Loading:
+    pass
+
+
+@dataclass(frozen=True)
+class Ready:
+    payload: Payload
+
+
+@dataclass(frozen=True)
+class Failed:
+    error: str
+
+
+type FetchState = Idle | Loading | Ready | Failed
+```
+
+## 15. Keep tests locally readable and bound to behavior
+
+Hiding test premises in shared fixtures and asserting calls to private helpers breaks tests during behavior-preserving refactors and forces readers across files to understand a failure:
+
+```python
+# Before: hidden fixture premises and mock coupled to an internal helper
+def test_discount(default_world, mocker):
+    rate_spy = mocker.patch("billing._compute_tier_rate", return_value=10)
+    total = quote_total_cents(default_world.order)
+    rate_spy.assert_called_once_with(default_world.order.tier)
+    assert total == default_world.expected_total
+
+
+# After: thin boilerplate factory exposes relevant inputs and asserts public behavior
+def test_paid_order_at_threshold_receives_ten_percent_discount():
+    order = make_order(status="paid", subtotal_cents=10_000)
+    assert quote_total_cents(order) == 9_000
+```
+
+Here `make_order(...)` fills only unrelated required fields with safe defaults while keeping the fields that drive the outcome visible right in the test body, and the assertion checks the concrete public result rather than private call choreography. Avoid turning parameterized tables into conditional multiplexers (`if case.expect_error: ... elif case.use_cache: ...`); split distinct behavioral contracts into focused tests, and reserve mocks or fakes for genuine external boundaries (network, clock, filesystem) or cases where invocation count itself is part of the external contract (such as idempotency or resource cleanup).

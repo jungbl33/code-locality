@@ -1,12 +1,12 @@
 {
   "name": "code-locality",
-  "version": "0.19.3",
+  "version": "0.20.0",
   "description": "Design, review, and refactor code structure for clear local flow and deep boundaries that reduce reading, state-tracking, and change effort.",
   "author": {
-    "name": "JaybinL33",
-    "url": "https://github.com/JaybinL33"
+    "name": "jungbl33",
+    "url": "https://github.com/jungbl33"
   },
-  "repository": "https://github.com/JaybinL33/code-locality",
+  "repository": "https://github.com/jungbl33/code-locality",
   "license": "BlueOak-1.0.0",
   "keywords": [
     "code-locality",

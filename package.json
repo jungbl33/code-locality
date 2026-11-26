@@ -1,11 +1,11 @@
 {
   "name": "code-locality",
-  "version": "0.19.3",
+  "version": "0.20.0",
   "description": "Agent skill for designing, reviewing, and refactoring code for clear local flow and deep boundaries.",
   "license": "BlueOak-1.0.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/JaybinL33/code-locality.git"
+    "url": "https://github.com/jungbl33/code-locality.git"
   },
   "keywords": [
     "pi-package",

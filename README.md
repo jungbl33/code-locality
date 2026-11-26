@@ -6,21 +6,21 @@ Choose the structure that reduces reading, state-tracking, and change effort whi
 
 ## Installation and version pinning
 
-Releases use Semantic Versioning git tags (`v0.19.3`, etc.) documented in [CHANGELOG.md](CHANGELOG.md). Codex (`--ref`), Pi (`@tag`), and `git clone --branch <tag>` support direct tag pinning; marketplace and `npx skills` installs track `main` by default.
+Releases use Semantic Versioning git tags (`v0.20.0`, etc.) documented in [CHANGELOG.md](CHANGELOG.md). Codex (`--ref`), Pi (`@tag`), and `git clone --branch <tag>` support direct tag pinning; marketplace and `npx skills` installs track `main` by default.
 
 ### Claude Code
 
 Install from this repository's marketplace manifest (tracks `main`):
 
 ```bash
-claude plugin marketplace add JaybinL33/code-locality
+claude plugin marketplace add jungbl33/code-locality
 claude plugin install code-locality@code-locality
 ```
 
 For a pinned release or standalone skill install, clone at a tag and copy `skills/code-locality` into `~/.claude/skills/code-locality` (global) or `.claude/skills/code-locality` (project):
 
 ```bash
-git clone --depth 1 --branch v0.19.3 https://github.com/JaybinL33/code-locality
+git clone --depth 1 --branch v0.20.0 https://github.com/jungbl33/code-locality
 cp -r code-locality/skills/code-locality ~/.claude/skills/code-locality
 ```
 
@@ -28,13 +28,13 @@ Invoke with `/code-locality` or let Claude Code activate it automatically.
 
 ### Codex
 
-Install with Codex's bundled skill installer (pin `--ref v0.19.3` or pass `main`):
+Install with Codex's bundled skill installer (pin `--ref v0.20.0` or pass `main`):
 
 ```bash
 python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
-  --repo JaybinL33/code-locality \
+  --repo jungbl33/code-locality \
   --path skills/code-locality \
-  --ref v0.19.3
+  --ref v0.20.0
 ```
 
 Or copy `skills/code-locality` into `${CODEX_HOME:-$HOME/.codex}/skills/code-locality` or `.agents/skills/code-locality`. Invoke with `$code-locality`.
@@ -45,10 +45,10 @@ This repository is a Pi package (`package.json` exposes `skills/`):
 
 ```bash
 # Global install pinned to a release tag
-pi install git:github.com/JaybinL33/code-locality@v0.19.3
+pi install git:github.com/jungbl33/code-locality@v0.20.0
 
 # Project-local install into .pi/
-pi install -l git:github.com/JaybinL33/code-locality@v0.19.3
+pi install -l git:github.com/jungbl33/code-locality@v0.20.0
 ```
 
 Or copy `skills/code-locality` into `~/.pi/agent/skills/code-locality` (global) or `.pi/skills/code-locality` (project).
@@ -58,7 +58,7 @@ Or copy `skills/code-locality` into `~/.pi/agent/skills/code-locality` (global) 
 This repository includes a native `.antigravity-plugin/plugin.json` manifest. Clone at a release tag and install from the local directory:
 
 ```bash
-git clone --depth 1 --branch v0.19.3 https://github.com/JaybinL33/code-locality
+git clone --depth 1 --branch v0.20.0 https://github.com/jungbl33/code-locality
 agy plugin install ./code-locality
 ```
 
@@ -69,26 +69,26 @@ Or register a local clone's `skills` directory in `~/.gemini/config/skills.json`
 Install via the open `skills` CLI (tracks `main`):
 
 ```bash
-npx skills add JaybinL33/code-locality
+npx skills add jungbl33/code-locality
 ```
 
 Or copy [skills/code-locality/](skills/code-locality/) (keeping its `references/` and `LICENSE.md` together) into `.agents/skills/code-locality` or `~/.agents/skills/code-locality`.
 
 ## Example prompts
 
-> Use code-locality to reduce reading and state-tracking effort in this module, removing shallow wrappers and leaked field access while preserving behavior and public contracts.
+> Use code-locality to reduce reading and state-tracking effort in this module, removing shallow wrappers, two-phase setup, and leaked field access while preserving behavior and public contracts.
 
-> Use code-locality while designing this new service and its public API. Keep the main flow clear and choose deep boundaries for the state and invariants they own.
+> Use code-locality while designing this new service and its public API. Keep the main flow clear, wire dependencies explicitly (Pure DI), and choose deep boundaries for the state and invariants they own.
 
-> Use code-locality to review this PR for circular dependencies, mutual tangles, overly wide interfaces, and unclear error or return contracts.
+> Use code-locality to review this PR for circular dependencies, mutual tangles, overly wide interfaces, hidden ambient state, and unclear error or return contracts.
 
-> Use code-locality to audit this worker's retry loop, unbounded recursion, N+1 queries, and resource cleanup boundaries.
+> Use code-locality to audit this worker's concurrency scopes, lock boundaries, retry loop, unbounded recursion, N+1 queries, and test readability.
 
 ## Core principles
 
 The skill applies across languages, to new code and existing code. Snippets use Python notation for illustration; apply the same roles using the target language's syntax, documentation, and ownership conventions.
 
-### Local flow and orientation
+### Local flow, comments, and orientation
 
 Name an expression at the end of its line when the name saves repeated interpretation:
 
@@ -97,7 +97,7 @@ if total >= threshold and domestic:  # Eligible for free shipping
     waive_shipping_fee()
 ```
 
-Use paired `region` markers to expose meaningful task boundaries and nested subtasks without marking every section uniformly:
+Use paired `region` markers (where appropriate for the codebase) to expose meaningful task boundaries and nested subtasks without marking every section uniformly:
 
 ```python
 # region Calculate order amounts
@@ -107,30 +107,30 @@ total = subtotal + shipping_fee - discount
 # endregion
 ```
 
-Keep intent, reasons, and constraints in ordinary comments before the relevant code, and leave already-clear code untouched. Check orientation at each zoom level—folded-region outlines (~40–50 lines), sibling counts (~7–15 items), file length, and directory listings—strictly as **inspection triggers**, never as hard caps to game with meaningless regions, wrapper folders, or forwarding helpers. Check `region` folding syntax in the editor you use.
+Never use comments to excuse fixable flaws or substitute for checkable mechanisms—encode preconditions, invariants, and synchronization rules in types, valid construction, tests, or lint rules, and delete stale or apology comments while preserving public docs, helpful expression names, external cautions, and required safety proofs (such as Rust `// SAFETY:`). Check executable-logic orientation at each zoom level (~40–50 folded lines, ~7–15 sibling items, long-file navigation) strictly as **inspection triggers**, never as hard caps.
 
-### Deep boundaries and control flow
+### Deep boundaries, duplication, and explicit control flow
 
-Judge a boundary by depth: the internal representation, invariants, edge cases, algorithms, or cleanup it lets callers forget should clearly exceed the contract callers must know to use it safely. Reject shallow decomposition, shared-format temporal splits, flag-stuffed multiplexers, per-field getter/setter facades over leaked state, mutual-knowledge tangles, and tangled internals behind narrow entry points. Keep coincidental duplication separate—share duplicated rules only when they must move in lockstep (re-inlining shared helpers that accumulate caller-specific flags while keeping lockstep rules shared), merge unnecessary thin pass-through files and layers, and collapse speculative 1:1 pass-through wrappers.
+Judge a boundary by depth: the internal representation, invariants, edge cases, algorithms, or cleanup it lets callers forget should clearly exceed the contract callers must know to use it safely. Reject shallow decomposition, shared-format temporal splits, flag-stuffed multiplexers, per-field getter/setter facades over leaked state, mutual-knowledge tangles, and tangled internals behind narrow entry points. Keep coincidental duplication separate—share duplicated rules only when they must move in lockstep (re-inlining diverging shared helpers while keeping lockstep rules shared), merge unnecessary forwarding layers, collapse speculative 1:1 wrappers, and group fast-changing features to be **easy to delete** while keeping stable foundational mechanisms **somewhat general-purpose**.
 
-When splitting a procedural workflow, centralize orchestration branching (`if`/`match`) and workflow state mutation in the parent and push pure calculations or genuine batch loops into leaf helpers—while keeping domain-decision and representation-hiding branches inside leaves and caller-owned I/O or transaction loops in the parent.
+Keep control flow traceable from the call site: centralize orchestration branching and workflow mutation in parents while pushing pure calculations and genuine batch loops into leaves; keep query/predicate operations free of observable mutations (practical CQS); and avoid in-process event buses for ordered/fallible workflows, exceptions for normal branching, stacked order-sensitive decorators, import-time auto-registration, and deep inheritance hook ping-pong.
 
-### Contracts, errors, and execution bounds
+### Contracts, state, execution, and tests
 
-- Eliminate unnecessary absence or error states from return contracts by design, without faking simplicity through out-parameters, boolean blindness, ambiguous sentinels, silent error swallowing, or undocumented exceptions.
-- Separate programmer bugs (impossible internal states → fail fast at the appropriate isolation boundary) from operating errors (bad external inputs or I/O failures → report explicitly, never via debug-stripped `assert`).
-- Keep local condition checks close to their use, enforce concurrent or external checks atomically with the action rather than trusting a separate pre-check (TOCTOU), and compute cheaply derived live values from their source of truth instead of syncing duplicate mutable fields (distinct from point-in-time snapshots or justified materialized indexes).
-- Put explicit upper bounds and limit-exceeded policies on externally driven loops, queues, retries, and untrusted-input recursion; avoid obvious slow-boundary round trips (`network → disk → memory → CPU`) at design time while reserving invasive low-level optimizations for measured bottlenecks.
-- Preserve behavior, evaluation order, short-circuiting, and resource cleanup beyond requested changes.
+- **Parse, don't validate & valid construction:** Parse untrusted external input once at trust boundaries into precise domain types, construct objects ready for use (avoiding two-phase init), and replace mutually exclusive boolean/nullable soup with explicit state variants.
+- **Explicit dependencies (Pure DI) & disciplined config:** Avoid hidden process-global state, parse and validate config once at startup (or command entry) without soft-coded constants or silent unsafe defaults, and wire dependencies explicitly in plain code at the composition root.
+- **Return dimensionality & error boundaries:** Eliminate unnecessary absence/error states without fake `void`, boolean blindness, sentinels, or silent swallowing; separate programmer bugs (fail fast) from operating errors (explicit contract, never debug-stripped `assert`); narrow `try`/`catch` blocks, add domain context with preserved cause across boundaries, and log once at the handling/isolation boundary.
+- **Structured concurrency, locks, and bounds:** Bind concurrent child tasks to lexical scopes (or explicit application-lifetime worker pools—never fire-and-forget orphan tasks or bare `Promise.all` as a structured scope), keep locks short and free of external I/O or callbacks, guard invariants across `await`/yield suspension points, enforce atomic check-and-act (no TOCTOU), compute live derived values from their source of truth, and put explicit upper bounds on externally driven loops, queues, retries, and recursion.
+- **Clean refactors & locally readable tests (DAMP):** Delete obsolete internal paths and half-migrated fallbacks once callers switch; expose relevant inputs and concrete expectations inside each test (using thin boilerplate factories rather than hidden fixtures) and assert observable behavior rather than mocking private call order.
 
 ## Included guidance
 
 | Resource | Covers |
 | --- | --- |
-| [Skill entrypoint](skills/code-locality/SKILL.md) | Orientation triggers, boundary depth, return dimensionality, comments, regions, variables, control flow, functions, objects, files, directories, and tangles. |
-| [Decision examples](skills/code-locality/references/examples.md) | Twelve concrete contrasts covering locality, regions, coincidental vs. synchronized duplication (and de-DRY), extraction, inlining, early exits vs. positive bounds, callables, tangles, field leaks, temporal splits, multiplexers, error swallowing, and batch control flow. |
-| [Contracts and data choices](skills/code-locality/references/contracts-and-data.md) | Checkable guarantees, policy omissions, call-site parameter clarity and safety options, representation coupling, always-on integrity checks, data processing units, and slow-boundary design vs. measured optimization. |
-| [Execution boundaries](skills/code-locality/references/execution-boundaries.md) | Lazy/deferred results, captured state, resource ownership, explicit upper bounds on external loops/queues/retries/recursion, multi-step atomicity, and effects left after failure. |
+| [Skill entrypoint](skills/code-locality/SKILL.md) | Orientation triggers, boundary depth, return dimensionality, anti-excuse comments, regions, values/naming, Pure DI/config, CQS, functions, objects, files, feature directories, local/explicit control flow, DAMP tests, and fresh-eyes audit. |
+| [Decision examples](skills/code-locality/references/examples.md) | Fifteen concrete contrasts covering locality, regions, coincidental vs. synchronized duplication (de-DRY), extraction, inlining, early exits vs. positive bounds, callables, tangles, field leaks, temporal splits, multiplexers, error swallowing, batch control flow, traceable flow/Pure DI, boundary parsing/state variants, and DAMP tests. |
+| [Contracts and data choices](skills/code-locality/references/contracts-and-data.md) | Finite-vs-open kind exhaustiveness, boundary parsing, wire-vs-domain models, valid construction, state variants, paired always-on integrity checks, Pure DI and startup config, call-site clarity, data processing units, easy-to-delete features vs. somewhat general-purpose mechanisms, and slow-boundary vs. measured optimization. |
+| [Execution boundaries](skills/code-locality/references/execution-boundaries.md) | Lazy/deferred results, callback captures, resource cleanup scopes, structured concurrency (including JS/TS `Promise.all` caveats), lock locality, `await` cancellation safety, explicit upper bounds on external loops/queues/retries/recursion, indirect event-bus boundaries, narrow catches, error context/logging ownership, and multi-step atomicity. |
 
 ## License
 

@@ -2,6 +2,23 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.20.0] - 2026-11-26
+
+### Added
+- **Local and explicit control flow (`## Keep control flow local and explicit`):** Reject in-process event buses/pub-sub for ordered or fallible workflows, exceptions for normal domain branching, stacked order-sensitive decorators or import-time auto-registration, and deep inheritance hook ping-pong—reserving indirect dispatch for proven open-extension, observation-only, async-broker, language/pure-search, or thin framework boundaries.
+- **Explicit dependencies (Pure DI), ambient state ban, and startup config discipline:** Reject hidden process-global state mutations and deep `now()`/`environ`/service-locator lookups; parse and validate configuration once at startup (or command entry for multi-command CLIs) without soft-coded constants or silent unsafe defaults; wire dependencies in plain code at the composition root while confining framework DI containers/UI contexts to boundary adapters and keeping observational diagnostics and cancellation/trace context out of pure calculations.
+- **Trust-boundary parsing, valid construction, and explicit state variants:** Codified *Parse, don't validate* (separating wire/storage schemas once quirks pollute domain invariants without duplicating simple 1:1 CRUD DTOs), valid-from-construction factories over two-phase initialization, and tagged state variants over boolean/nullable soup.
+- **Structured concurrency, lock locality, and `await` cancellation safety (`references/execution-boundaries.md`):** Bind concurrent tasks to lexical scopes or explicit application-lifetime worker pools (explicitly warning that JS/TS bare `Promise.all` is not a structured scope); keep locks short, encapsulated, and free of external I/O or callbacks; preserve invariants across suspension points and async microtask boundaries.
+- **Error catch scope, failure context, and single-point logging:** Narrow `try`/`catch` blocks to expected operating errors, attach domain context with preserved cause across abstraction boundaries (never leaking secrets), and follow *handle or propagate, not both* (log once at the handling/isolation boundary).
+- **Easy-to-delete features vs. somewhat general-purpose mechanisms:** Group fast-changing features by domain/feature boundary rather than technical-role folders, while designing stable foundational mechanisms with narrow, orthogonal interfaces that strip away caller-specific quirks.
+- **Practical CQS, naming locality, refactoring hygiene, and DAMP tests:** Keep query/predicate/property operations free of observable mutations (explicitly naming atomic mutating reads like `pop`/`claim`), maintain consistent terminology and positive booleans (respecting idiomatic ecosystem names), delete obsolete internal paths and half-migrated fallbacks, keep tests locally readable (DAMP) and bound to observable behavior, and apply a fresh-eyes deletion audit that pushes recurring constraints into types, tests, or lint rules.
+- **Anti-excuse comment guardrails and existing-repo `region` conventions:** Never use comments to excuse fixable flaws or replace checkable mechanisms (while preserving public contract docs, expression-naming comments, external cautions, and required safety proofs like Rust `// SAFETY:`), and respect established repositories that do not use `region` markers.
+- **Examples 13–15 in `references/examples.md`** and expanded primary sources in `references/contracts-and-data.md` and `references/execution-boundaries.md`.
+
+### Changed
+- Reorganized `SKILL.md`, `references/contracts-and-data.md`, and `references/execution-boundaries.md` to reduce wall-of-text density, separate distinct principles into focused paragraphs, and deduplicate overlapping guidance across files (verified via independent adversarial re-audit and controlled real-OSS A/B refactors on `sindresorhus/p-queue` and `bottlepy/bottle`).
+- Updated repository ownership and install URLs from `JaybinL33/code-locality` to `jungbl33/code-locality`.
+
 ## [0.19.3] - 2026-11-26
 
 ### Changed
