@@ -543,7 +543,7 @@ def settle_invoice(invoice_id: InvoiceId, db: Database) -> None:
                 raise
 ```
 
-Notice how `settle_invoice` catches only `TransientDbError` inside a bounded loop and re-raises on exhaustion without log-and-rethrow, so programmer bugs fail fast and the top-level isolation boundary logs once.
+Notice how `settle_invoice` catches only `TransientDbError` inside a bounded loop—assuming `db.transaction()` rolls back cleanly on failure and `_apply_settlement` is safe to retry (no unrolled-back external side effects or ambiguous commit)—and re-raises on exhaustion without log-and-rethrow, so programmer bugs fail fast and the top-level isolation boundary logs once.
 
 ## 14. Parse at boundaries, construct valid objects, and eliminate boolean soup
 

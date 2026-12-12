@@ -2,6 +2,14 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.20.2] - 2026-12-12
+
+### Fixed
+- **Atomicity and stale-write preconditions for state replacement (`references/execution-boundaries.md`, `references/examples.md`):** Clarified that whole-state replacement prevents partial writes and lost updates only when paired with atomic commits (such as temp-file + `fsync` + rename or a single transaction) and stale-write protection (monotonic revision/ETag or serialization); added conditional updates (`If-Match` / CAS) and ordering caveats for non-commutative events alongside RFC 9110 §9.2.2, §9.3.4, and §13.1.1, and stated the rollback/idempotence premise on the retry loop in Example 13.
+- **Restored two `v0.20.0` caveats in `SKILL.md`:** Restored the two-site lockstep-invariant unification rule and keeping genuinely lockstep rules shared when re-inlining diverging helpers (`## What earns a boundary`), and restored the *"where cause details would otherwise be lost"* qualifier on top-level worker/FFI logging in `SKILL.md` and `README.md`.
+- **Codex symlink namespacing note (`README.md`):** Documented that symlinking directly into a cloned repository with `.claude-plugin/plugin.json` causes Codex to namespace the skill as `$code-locality:code-locality` (copy `skills/code-locality` for bare `$code-locality`).
+- Updated `README.md`, `SKILL.md`, and platform manifests to `v0.20.2`.
+
 ## [0.20.1] - 2026-12-12
 
 ### Added
