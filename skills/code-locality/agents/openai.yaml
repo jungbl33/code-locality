@@ -1,3 +1,4 @@
 interface:
   display_name: "Code Locality"
   short_description: "Local flow and deep boundaries that hide complexity."
+  default_prompt: "Use $code-locality to review or refactor this structure for local reading, explicit state ownership, and deep boundaries."

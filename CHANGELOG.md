@@ -2,6 +2,18 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.20.1] - 2026-12-12
+
+### Added
+- **Unified `## What earns a boundary` section in `SKILL.md`:** Consolidated the previously scattered, drifting boundary-justification lists across `SKILL.md` and `references/contracts-and-data.md` into one canonical set of internal and external earners, eliminating wording drift without moving load-bearing rules out of the entrypoint.
+- **In-place reference pointers across `SKILL.md`:** Added contextual links directly at error boundaries, `region` placement, boundary parsing/derived state, Pure DI/config, synchronized rules (wrong abstractions), valid construction/state variants, early exits, and DAMP tests so agents open the matching reference at the point of decision.
+- **Whole-state replacement vs. deduplicated deltas (`references/execution-boundaries.md`):** Added guidance to prefer idempotent whole-state replacement when a single owner holds the target state and deduplicated deltas/events when multiple concurrent writers contribute independently, citing RFC 9110 §9.2.2.
+- **`default_prompt` in `agents/openai.yaml`:** Aligned Codex/T3 UI metadata with the standard `openai.yaml` interface contract.
+
+### Changed
+- Aligned `SKILL.md` single-point logging wording with `references/execution-boundaries.md` (explicitly covering translation, top-level background worker, and FFI/protocol boundaries).
+- Updated `README.md` and platform manifests (`package.json`, `.claude-plugin/{plugin,marketplace}.json`, `.antigravity-plugin/plugin.json`) to `v0.20.1`.
+
 ## [0.20.0] - 2026-11-26
 
 ### Added
