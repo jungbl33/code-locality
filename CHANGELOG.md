@@ -2,6 +2,14 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.20.3] - 2026-12-12
+
+### Changed
+- **Two-way flatten-first workflow in `SKILL.md`:** Made the greenfield vs. brownfield structural workflow explicit in `SKILL.md` (`# Code Locality` and `## Decide what to change`): start new code flat when no broader interface is required, and when existing code within scope is fragmented into shallow helpers, forwarding layers, mutual-knowledge tangles, or leaky temporal splits, trace the affected steps as if inlined first, collapse unearned splits instead of patching around them, and retain, re-carve, or introduce only boundaries that satisfy an earner (or lift coordination to a caller when distinct owners remain). Count both added and removed navigation/coordination costs (`adds or removes`) while keeping small-change restraint and `"within task scope"` consistent across wrapper, helper, and file collapse rules.
+- **Symmetric inspection cues and bidirectional closing audit (`SKILL.md`):** Added a fragmentation cue alongside concentration cues (`## Decide what to change`) guarded against mechanical flattening, aligned `## Judge boundary depth` and `## Make functions hide useful complexity` with inlining/flattening symmetry, and updated the closing `Caller-side audit` to verify that removing or reorganizing boundaries neither drops required guarantees nor exposes internals while removing splits defended only by habit or hypothetical future use.
+- **Canonical earner pointers and in-place example links (`SKILL.md`, `references/examples.md`):** Replaced the stale partial earner summary in `SKILL.md` opening and the narrower exception list in Example 9 (`references/examples.md`) with pointers to `## What earns a boundary`, and added in-place links to Examples 1, 6, 9, 11, and 12 at their exact decision points.
+- **Rewritten `README.md` aligned with `SKILL.md`:** Opened with concrete before/after examples (flattening shallow splits, separating diverging "DRY" helpers, and explicit state variants), aligned the two-way principle and summary points with all eight boundary earners and `v0.20.2` caveats (loop ownership, stale-write protection, permission isolation, caller-side audit), and bumped `SKILL.md`, `README.md`, and platform manifests to `v0.20.3`.
+
 ## [0.20.2] - 2026-12-12
 
 ### Fixed
