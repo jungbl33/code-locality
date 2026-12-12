@@ -3,7 +3,7 @@ name: code-locality
 description: Design, review, and refactor code structure to reduce reading, state-tracking, and change effort. Use when shaping new modules, APIs, or contracts; untangling cycles, field leaks, or shallow abstractions (deslopping); choosing comments, regions, control flow, variables, functions, objects, files, or directories; or judging error, lifetime, batching, and loop/queue boundaries. Skip for formatting-only edits, small scoped fixes, or factual questions.
 license: BlueOak-1.0.0
 metadata:
-  version: "0.20.3"
+  version: "0.20.4"
 ---
 
 # Code Locality
@@ -27,7 +27,7 @@ Inspect concentrated or scattered state and branching (including shared fields a
 
 Treat these cues strictly as inspection triggers—never hard caps or mechanical flattening rules. Never game a count with arbitrary regions, shallow step-splitting helpers, grab-bag `helpers`/`utils` modules, state containers, forwarding calls, or compressed expressions.
 
-Decide from present requirements and consumers. A real boundary can earn its place before a second consumer exists, but never build speculative interfaces, hooks, or configuration layers for hypothetical variants—and, within task scope, collapse thin 1:1 pass-through wrappers, abstract base classes, or always-constant options unless concrete evidence establishes one of the boundary earners below (see [contracts and data choices](references/contracts-and-data.md)).
+Decide from present requirements and live consumers. Before investing refactoring effort in a subsystem or broad audit, verify whether it still has active consumers or live usage—flag dormant or abandoned subsystems as retirement candidates rather than polishing dead contracts. A real boundary can earn its place before a second consumer exists, but never build speculative interfaces, hooks, or configuration layers for hypothetical variants—and, within task scope, collapse thin 1:1 pass-through wrappers, abstract base classes, or always-constant options unless concrete evidence establishes one of the boundary earners below (see [contracts and data choices](references/contracts-and-data.md)).
 
 Read the matching reference when a decision goes deeper:
 
@@ -132,7 +132,7 @@ Keep execution traceable and bounded from the call site: use direct calls, expli
 
 Preserve behavior and external contracts beyond the requested changes. Update affected internal calls and tests within scope while preserving regression inputs, expected results, and failure invariants—and **delete** obsolete paths, unused aliases, and half-migrated fallbacks once callers switch (keep a compatibility shim only for a proven external contract or an explicitly required staged rollout, stating when it can be removed). Separate substantial structural refactors from behavioral changes where practical, and verify paths where equivalence is uncertain.
 
-Choose checks from the change's effects and run relevant project checks across affected code, tool directives, and executable docs. Keep tests locally readable (DAMP): expose the inputs and concrete expected outcomes that matter inside each test, hide only irrelevant boilerplate in thin factories rather than burying premises in shared fixtures or nested setup, prefer straight-line flows (except invariant/property checks), and assert observable behavior at public or genuine verification boundaries rather than mocking internal helpers or pure domain code (see Example 15 in [examples.md](references/examples.md)).
+Choose checks from the change's effects and run relevant project checks across affected code, tool directives, and executable docs. Keep tests locally readable (DAMP): expose the inputs and concrete expected outcomes that matter inside each test, hide only irrelevant boilerplate in thin factories rather than burying premises in shared fixtures or nested setup, prefer straight-line flows (except invariant/property checks), and assert observable behavior at public or genuine verification boundaries rather than mocking internal helpers or pure domain code—ensuring newly added tests fail when the guarded regression is introduced (non-vacuous fixtures, no implementation-coupled checks or masked assertions) (see Example 15 in [examples.md](references/examples.md)).
 
 Before closing, audit the finished change:
 

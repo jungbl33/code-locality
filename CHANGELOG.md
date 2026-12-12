@@ -2,6 +2,13 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.20.4] - 2026-12-13
+
+### Added
+- **Active-usage / liveness gate (`SKILL.md`, `README.md`):** Before investing refactoring effort in a subsystem or broad audit, verify whether it still has live consumers or active usage, and flag dormant or abandoned subsystems as retirement candidates instead of polishing dead contracts.
+- **Non-vacuous behavioral test guard (`SKILL.md`, `README.md`):** Clarified under `## Finish the change` that newly added regression tests must fail when the guarded regression is introduced (non-vacuous fixtures, no implementation-coupled checks or masked assertions), preventing churn between structural audits and test-pruning passes.
+- Bumped `SKILL.md`, `README.md`, and platform manifests to `v0.20.4`.
+
 ## [0.20.3] - 2026-12-12
 
 ### Changed

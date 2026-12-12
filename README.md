@@ -88,10 +88,10 @@ type FetchState = Idle | Loading | Ready | Failed
 
 ## How the skill guides decisions
 
-1. **Every boundary must earn its place.** Start new code from a flat procedure in one file when no wider interface is required; when refactoring fragmented flows, trace and flatten obscured splits within scope first to expose real state and order. Introduce or retain a function, object, wrapper, or file only when concrete evidence satisfies an earner in [SKILL.md](skills/code-locality/SKILL.md#what-earns-a-boundary) (information hiding, state isolation, direct verification, checkable contracts, synchronized rules, an external/required interface, a dependency/permission/platform boundary, or a permitted domain operation on a deeper owner). Otherwise inline, group locally, or merge.
+1. **Every boundary must earn its place.** Decide from live consumers first—flag dormant or abandoned subsystems as retirement candidates rather than polishing dead contracts. Start new code from a flat procedure in one file when no wider interface is required; when refactoring fragmented flows, trace and flatten obscured splits within scope first to expose real state and order. Introduce or retain a function, object, wrapper, or file only when concrete evidence satisfies an earner in [SKILL.md](skills/code-locality/SKILL.md#what-earns-a-boundary) (information hiding, state isolation, direct verification, checkable contracts, synchronized rules, an external/required interface, a dependency/permission/platform boundary, or a permitted domain operation on a deeper owner). Otherwise inline, group locally, or merge.
 2. **Judge depth, never line count.** Both concentration cues (~40–50 folded lines, ~7–15 sibling items, scrolling past unrelated owners or test suites) and fragmentation cues (jumping across functions, layers, or files that each forward or hold only a fragment of one state transition, sequence, or internal rule) are inspection triggers—never hard caps or mechanical flattening rules. The skill explicitly blocks five common failure modes: shallow decomposition, shared-format temporal splits, flag-stuffed multiplexers, pushed-up complexity, and narrow facades hiding tangled internals.
 3. **Keep flow, state, and failure boundaries explicit.** Push orchestration branching and workflow mutation up to callers and pure calculations or genuine batch loops down to leaves (keeping loops that own per-item I/O, transactions, or cancellation in the parent). Parse untrusted input once at trust boundaries, wire dependencies explicitly (Pure DI), separate programmer bugs from operating errors, and keep concurrency scopes, locks, retries, and atomic, stale-write-guarded state replacement explicit.
-4. **Close with a caller-side audit.** Trace changed flows through their use sites, verify that collapsed or reorganized splits neither drop required guarantees nor expose internals, and delete obsolete internal paths and apology comments once constraints are enforced in types, checks, or tests (using end-of-line expression names or `region` markers only when the codebase benefits). Keep tests locally readable and tied to observable behavior (DAMP), and separate structural judgments from executed checks.
+4. **Close with a caller-side audit.** Trace changed flows through their use sites, verify that collapsed or reorganized splits neither drop required guarantees nor expose internals, and delete obsolete internal paths and apology comments once constraints are enforced in types, checks, or tests (using end-of-line expression names or `region` markers only when the codebase benefits). Keep tests locally readable and tied to observable behavior (DAMP) with non-vacuous fixtures that fail on the guarded regression, and separate structural judgments from executed checks.
 
 ## When to use it
 
@@ -108,7 +108,7 @@ Example prompts:
 
 ## Installation and version pinning
 
-Releases use Semantic Versioning git tags (`v0.20.3`, etc.) documented in [CHANGELOG.md](CHANGELOG.md). Codex (`--ref`), Pi (`@tag`), and `git clone --branch <tag>` support direct tag pinning; marketplace and `npx skills` installs track `main` by default.
+Releases use Semantic Versioning git tags (`v0.20.4`, etc.) documented in [CHANGELOG.md](CHANGELOG.md). Codex (`--ref`), Pi (`@tag`), and `git clone --branch <tag>` support direct tag pinning; marketplace and `npx skills` installs track `main` by default.
 
 ### Claude Code
 
@@ -122,7 +122,7 @@ claude plugin install code-locality@code-locality
 For a pinned release or standalone skill install, clone at a tag and copy `skills/code-locality` into `~/.claude/skills/code-locality` (global) or `.claude/skills/code-locality` (project):
 
 ```bash
-git clone --depth 1 --branch v0.20.3 https://github.com/jungbl33/code-locality
+git clone --depth 1 --branch v0.20.4 https://github.com/jungbl33/code-locality
 cp -r code-locality/skills/code-locality ~/.claude/skills/code-locality
 ```
 
@@ -130,13 +130,13 @@ Invoke with `/code-locality` or let Claude Code activate it automatically.
 
 ### Codex
 
-Install with Codex's bundled skill installer (pin `--ref v0.20.3` or pass `main`):
+Install with Codex's bundled skill installer (pin `--ref v0.20.4` or pass `main`):
 
 ```bash
 python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/install-skill-from-github.py" \
   --repo jungbl33/code-locality \
   --path skills/code-locality \
-  --ref v0.20.3
+  --ref v0.20.4
 ```
 
 Or copy `skills/code-locality` into `${CODEX_HOME:-$HOME/.codex}/skills/code-locality` or `.agents/skills/code-locality`. Invoke with `$code-locality`. (Note: symlinking directly into a cloned repository that contains `.claude-plugin/plugin.json` causes Codex to namespace the skill as `$code-locality:code-locality`; copy `skills/code-locality` if you want bare `$code-locality`.)
@@ -147,10 +147,10 @@ This repository is a Pi package (`package.json` exposes `skills/`):
 
 ```bash
 # Global install pinned to a release tag
-pi install git:github.com/jungbl33/code-locality@v0.20.3
+pi install git:github.com/jungbl33/code-locality@v0.20.4
 
 # Project-local install into .pi/
-pi install -l git:github.com/jungbl33/code-locality@v0.20.3
+pi install -l git:github.com/jungbl33/code-locality@v0.20.4
 ```
 
 Or copy `skills/code-locality` into `~/.pi/agent/skills/code-locality` (global) or `.pi/skills/code-locality` (project).
@@ -160,7 +160,7 @@ Or copy `skills/code-locality` into `~/.pi/agent/skills/code-locality` (global) 
 This repository includes a native `.antigravity-plugin/plugin.json` manifest. Clone at a release tag and install from the local directory:
 
 ```bash
-git clone --depth 1 --branch v0.20.3 https://github.com/jungbl33/code-locality
+git clone --depth 1 --branch v0.20.4 https://github.com/jungbl33/code-locality
 agy plugin install ./code-locality
 ```
 
