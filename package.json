@@ -1,7 +1,7 @@
 {
   "name": "code-locality",
-  "version": "0.20.4",
-  "description": "Agent skill for designing, reviewing, and refactoring code for clear local flow and deep boundaries.",
+  "version": "0.21.0",
+  "description": "Agent skill for questioning whether code belongs and keeping what stays clear, local, and proportional to risk.",
   "license": "BlueOak-1.0.0",
   "repository": {
     "type": "git",

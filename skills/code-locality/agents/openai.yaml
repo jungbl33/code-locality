@@ -1,4 +1,4 @@
 interface:
   display_name: "Code Locality"
-  short_description: "Local flow and deep boundaries that hide complexity."
-  default_prompt: "Use $code-locality to review or refactor this structure for local reading, explicit state ownership, and deep boundaries."
+  short_description: "Question whether code belongs, then keep what stays clear and local."
+  default_prompt: "Use $code-locality to trace a real consequence outward, test the costliest assumption against real alternatives, and reshape or simplify what stays proportionally to risk."

@@ -4,14 +4,14 @@
     "name": "jungbl33"
   },
   "metadata": {
-    "description": "Code Locality agent skill for reducing reading and state-tracking effort."
+    "description": "Code Locality agent skill for multi-zoom architectural judgment and local, risk-proportional code."
   },
   "plugins": [
     {
       "name": "code-locality",
       "source": "./",
-      "description": "Design, review, and refactor code structure for clear local flow and deep boundaries that reduce reading, state-tracking, and change effort.",
-      "version": "0.20.4",
+      "description": "Design, review, or refactor software across all zoom levels—questioning overbuilt mechanisms and keeping what stays clear, local, and proportional to risk.",
+      "version": "0.21.0",
       "license": "BlueOak-1.0.0",
       "repository": "https://github.com/jungbl33/code-locality"
     }

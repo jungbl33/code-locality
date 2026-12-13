@@ -2,6 +2,18 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.21.0] - 2026-12-13
+
+### Changed (Breaking architectural redesign)
+- **First-principles rewrite of `skills/code-locality/SKILL.md` (26.2 KB → 7.6 KB; installed skill 87.4 KB → 14.6 KB, −83%):** Replaced the prescriptive rulebook and 8-item local boundary-earner checklist (which caused multi-round audits to act as local defensive-hardening linters on overbuilt workarounds) with an inquiry-driven judgment framework:
+  - Recursive obligation-chain unwinding (*"If the only reason to keep X is that Y needs it, imagine removing both. Who would lose what?"*) scaling from expressions to subsystems and test harnesses without a fixed zoom checklist or mandatory report template.
+  - Outward-and-inward rival comparison paired with a disconfirming-fact check (*"Find the fact most likely to reverse your preference and check it"*) so unverified rivals trigger verification or conditional recommendations rather than armchair deletionism.
+  - Explicit **per-concern** risk calibration (consequence, visibility, reversibility, recovery cost), ceremony-as-slop symmetry, an anti-hardening brake across audit rounds, and decoupled thinking scope vs. interactive/autonomous execution authority.
+  - Compact one-line anti-slop tests paired with an explicit anti-god-procedure counterweight and flatten-first reading.
+- **Consolidated `references/` into one risk-gated specialist file (`skills/code-locality/references/consequential-boundaries.md`, 6.9 KB):** Merged the non-obvious high-consequence distinctions from `contracts-and-data.md` and `execution-boundaries.md` behind an explicit applicability gate, and removed `contracts-and-data.md`, `execution-boundaries.md`, and `examples.md` (36.4 KB) from the installed skill to eliminate micro-zoom anchoring.
+- **Added repo-level governance and evaluation harness:** Added `evals/premise-flip-cases.md` (paired premise-flipping, multi-round anti-ratchet convergence, and reference ablation specs outside `skills/`) and `CONTRIBUTING.md` (skill-size discipline and one-in/one-out policy).
+- Updated `README.md`, `agents/openai.yaml`, `package.json`, and Claude/Antigravity plugin manifests to `0.21.0`.
+
 ## [0.20.4] - 2026-12-13
 
 ### Added
