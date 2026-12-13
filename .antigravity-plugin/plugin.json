@@ -1,7 +1,7 @@
 {
   "name": "code-locality",
-  "version": "0.21.0",
-  "description": "Design, review, or refactor software across all zoom levels—questioning overbuilt mechanisms and keeping what stays clear, local, and proportional to risk.",
+  "version": "0.22.0",
+  "description": "Design, review, or refactor software from call sites to architecture—questioning overbuilt mechanisms, reshaping costly forms, and keeping what stays clear, local, and proportional to risk.",
   "author": {
     "name": "jungbl33",
     "url": "https://github.com/jungbl33"

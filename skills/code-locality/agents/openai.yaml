@@ -1,4 +1,4 @@
 interface:
   display_name: "Code Locality"
-  short_description: "Question whether code belongs, then keep what stays clear and local."
-  default_prompt: "Use $code-locality to trace a real consequence outward, test the costliest assumption against real alternatives, and reshape or simplify what stays proportionally to risk."
+  short_description: "Question what belongs, reshape costly forms, and keep what stays clear, local, and proportional."
+  default_prompt: "Use $code-locality to trace a real use or discrepancy, question whether machinery or its current form belongs, eliminate unnecessary work, and verify decisions against actual consequences."

@@ -10,8 +10,8 @@
     {
       "name": "code-locality",
       "source": "./",
-      "description": "Design, review, or refactor software across all zoom levels—questioning overbuilt mechanisms and keeping what stays clear, local, and proportional to risk.",
-      "version": "0.21.0",
+      "description": "Design, review, or refactor software from call sites to architecture—questioning overbuilt mechanisms, reshaping costly forms, and keeping what stays clear, local, and proportional to risk.",
+      "version": "0.22.0",
       "license": "BlueOak-1.0.0",
       "repository": "https://github.com/jungbl33/code-locality"
     }

@@ -2,6 +2,18 @@
 
 All notable changes to Code Locality are documented here. Release tags use Semantic Versioning (`v0.x.y`).
 
+## [0.22.0] - 2026-12-13
+
+### Added & Changed
+- **Paired existence inquiry with open-ended representation inquiry (`skills/code-locality/SKILL.md`, 7.93 KB, strictly ≤ 8 KB):**
+  - Unified four-face locality framing across **readers, state, callers, and the machine**, resolving conflicts by consequence.
+  - Added discrepancy-driven open view shifting (*"Named levels and concerns are samples, not the list... What does this view lump together or pull apart, and what disappears if we change owner, representation, or timing?"*) paired with concrete axis inversions, `No discrepancy, no redesign`, and decisive-only reporting (*"report a view only if it changed the decision or ruled out a rival"*).
+  - Restored scannable everyday craft cues without reopening the defensive-hardening ratchet: single-owner state & derived live values vs. historical snapshots / justified indexes; parent-sequenced workflow decisions & pure/batch leaves vs. caller-owned I/O/commit/cancellation loops; named mutating reads (`pop`, `claim`); misuse-resistant call-site shape (*"Read calls without declarations—could a plausible mistake run?"*, distinct types only when swaps are plausible **and costly**) explicitly separated from runtime guards, locks, and defensive copies (which remain governed by rigor calibration); and `wrapper types` added to ceremony-as-slop alongside restored `untrusted scale` and `deferred/streaming lifetimes` high-consequence triggers.
+  - Promoted design-time cost awareness (`network ≫ disk ≫ memory ≫ CPU` and latency-critical threads) into `SKILL.md` so equally simple structural fixes land without profiler paralysis (and without unmeasured speed claims), paired with a self-contained conditional measurement workflow (`Locate`, `Compare`, `Decide`, `Guard`) covering waits vs. CPU/allocs, actual layout checks, diagnosis vs. tuning goals, semantically equivalent optimized builds, output consumption, cold vs. steady state, interleaved repeated runs without profiler overhead, end-to-end confirmation, displaced costs, unmeasured fallback, and stable work-bound regression checks.
+- **Sharpened `references/consequential-boundaries.md` (6.92 KB, −11 B):** Replaced the misplaced general slow-boundary bullet at line 44 with **Preserve the unit of failure** (checking independent commit, failure, cancellation, retry, ordering, and streaming guarantees before batching or reordering).
+- **Expanded repo-level evaluation & governance (`evals/premise-flip-cases.md`, `CONTRIBUTING.md`):** Added single-variable premise-flip Pairs 9–16 (processing unit, hidden temporal revision, unenumerated stroke/undo dimension, garbage-benchmark trap, attribution & scale, stable work-bound guards, everyday call-site shape vs. public positional API, derived state & lifecycle interaction), measurement ablation, multi-tier scannability, and pure-profiling trigger gates, plus `CONTRIBUTING.md` Rule 5 gating any future flat peer skill extraction on eval evidence of a distinct trigger.
+- Updated `skills/code-locality/agents/openai.yaml`, `README.md`, `package.json`, and Claude/Antigravity plugin manifests to `0.22.0` while preserving single-skill standalone installation parity (`skills/code-locality/`, 14.85 KB combined).
+
 ## [0.21.0] - 2026-12-13
 
 ### Changed (Breaking architectural redesign)

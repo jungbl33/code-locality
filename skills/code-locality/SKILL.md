@@ -1,67 +1,75 @@
 ---
 name: code-locality
-description: Design, review, or refactor software across all zoom levels to minimize what people must understand, coordinate, and maintain. Use for architecture and codebase audits, overbuilt workarounds or test harnesses, module/API/contract design, deslopping (shallow helpers, pass-throughs, flag-stuffed helpers, boolean soup, tangles), and risk-calibrated failure, concurrency, and atomicity boundaries. Skip for formatting-only edits, routine fixes with no design choice, or factual questions.
+description: Design, review, or refactor software from call sites to architecture. Use for audits, overbuilt workarounds or tests, module/API/state design, deslopping (shallow helpers, wrappers, mode flags, boolean soup, tangles), slow paths (N+1, copies, UI stalls), benchmark claims, and risk-calibrated boundaries. Skip formatting-only edits, routine fixes without design choices, factual questions, or pure profiling with no code decision.
 license: BlueOak-1.0.0
 metadata:
-  version: "0.21.0"
+  version: "0.22.0"
 ---
 
 # Code Locality
 
-Minimize what people must read, track, coordinate, and verify to change a system safely. Ask both **whether this work belongs here at all** and **how to keep what stays clear and local**, using the target language's own idioms and ownership conventions.
+Make correct use obvious, flow clear, and work cheap at scale—keeping together what belongs together across readers, state, callers, and the machine; resolve conflicts by consequence. Question both **whether machinery belongs** and **whether another form makes it unnecessary**, in local idioms. Pursue only what could change the decision.
 
 ## Follow a consequence outward
 
-Start from a real use, change, or failure. On a broad audit, survey major workflows first—counting full enduring cost across runtime code, glue, diagnostics, migrations, and test doubles. **The smallest diff and the smallest enduring system are different optimization objectives.**
+Start from a real use, change, failure, or slow path; on broad audits, survey workflows and enduring cost (code, glue, diagnostics, migrations, test doubles). **The smallest diff and the smallest enduring system are different objectives.**
 
-**If the only reason to keep X is that Y needs it, imagine removing both. Who would lose what?** Repeat across expressions, helpers, modules, tests, diagnostics, and platform choices until you hit an independent user outcome, an external obligation, or a decisive unknown. Live callers do not prove worth—a caller can exist solely to feed or verify a workaround.
+**If the only reason to keep X is that Y needs it, imagine removing both. Who would lose what?** Repeat to an independent outcome, external obligation, or decisive unknown; callers can exist just to feed a workaround.
 
-Separate **proven external contracts** (public APIs, persisted user data, formats others read, operator diagnostic promises, security boundaries) from **internal rituals** invented by the code itself. Internal schemas and tests pinning them record past constraints, not permanent requirements—yet still check history, ADRs, upstream behavior, and past incidents before condemning a workaround.
+Separate **proven external contracts** (public APIs, persisted data, shared formats, operator promises, security boundaries) from **internal rituals**. Check history, ADRs, pinned upstream behavior, and incidents before retiring workarounds.
 
-## Compare competing owners and check what would reverse you
+## Shift views and test what would reverse you
 
-If this machinery vanished today, how would you deliver that outcome? Consider concrete rivals: deletion, an OS/platform/database/framework primitive already available, an upstream fix, a manual step, accepting a cheap failure, or a smaller build.
+Named levels and concerns are samples, not the list. Follow a discrepancy—facts readers reconstruct, steps callers coordinate, edits rippling across boundaries, or work waiting, repeating, copying, changing owner, or stored twice. **What does this view lump together or pull apart, and what disappears if we change owner, representation, or timing?**
 
-For example, a cache explains its locks, invalidation, and simulator—until you check whether direct reads meet required latency, availability, and cost. If they do, consider retiring the chain; if they fail a real requirement, design around that shortfall and keep the cache deliberately. A justified **keep** is a good outcome.
+Test rivals on the same case: deletion, a platform primitive, an upstream fix, cheap failure, or inverting an axis (per-item → batch, poll → revision/event, runtime check → construction, branching → data). A cache explains its locks until direct reads meet latency, availability, and cost; otherwise keep it deliberately.
 
-Trace the strongest rival back inward through the same concrete case to actual platform versions, state transitions, migration cost, and lost capability. **Find the fact most likely to reverse your preference and check it.** Verify cheap rivals before recommending replacement; when verification is expensive or unavailable, name the deciding observation instead of issuing a speculative replacement.
+Predict what disappears and where cost moves, then **check what could reverse you** in primary sources or a test (stay conditional and name the deciding check if unverifiable). No discrepancy, no redesign. Keep what wins; report a view only if it changed the decision or ruled out a rival.
 
 ## Calibrate rigor per concern
 
-Judge each concern—not the whole repository—by **consequence, visibility, reversibility, and recovery cost**. A personal script can protect an irreplaceable secret; a production service can hold disposable derived state.
+Judge each concern—not the repo—by **consequence, visibility, reversibility, and recovery cost** (a script can guard an irreplaceable secret; a service can hold disposable state).
 
-- **Low-consequence, visible, easily undone concerns** (cosmetic output, regenerable caches, interactive local steps): prefer the plainest idempotent path and accept rare, obvious, retryable failures. Ceremony is slop too: a guard, lock, schema, or stub simulator earns its place only when the failure it prevents costs more than the machinery costs to own.
-- **High-consequence concerns** (money, persisted or shared user data, secrets/auth, concurrent writers, deferred/streaming resource lifetimes, irreversible external effects): correctness is not negotiable. Read [consequential boundaries](references/consequential-boundaries.md).
+- **Low-consequence, visible, retryable:** use the plainest idempotent path and accept obvious retryable failures. Ceremony is slop—guards, locks, wrapper types, schemas, or simulators must earn their keep.
+- **High-consequence** (money, persisted/shared data, secrets/auth, concurrent writers, untrusted scale, deferred/streaming lifetimes, irreversible effects): read [consequential boundaries](references/consequential-boundaries.md).
 
-**Anti-hardening brake:** If successive edits or audit rounds mostly bolt guards, flags, or stubs onto a workaround against narrower failures, stop and reconsider the design that created them. Never polish or expand tests on machinery you recommend retiring—while still fixing or disclosing serious live security or data-loss defects until replacement lands.
+**Anti-hardening brake:** If rounds mostly add guards, flags, or stubs to a workaround, reconsider the design. Never polish or add tests to machinery you recommend retiring (still fix or disclose live security/data-loss defects).
 
-## Make the remaining work local
+## Shape what stays
 
-Start new code flat. Read fragmented flows **as if inlined first** so state transitions, order, and coupling become visible before judging boundaries.
+Start flat. Read fragmented flows **as if inlined first** so state transitions, order, and coupling show up.
 
-Cut work disguised as abstraction:
+- **State & ownership:** Trace who changes a fact; give one owner valid transitions. Derive cheap live values; keep snapshots; materialize indexes only when reuse pays upkeep. Use variants for exclusive states; keep independent facts separate.
+- **Control flow & loops:** Sequence decisions and mutation in parents with explicit inputs (no globals, `now()`, or locators). Push pure logic and shared-setup batch loops to leaves; keep per-item I/O, commits, or cancellation in callers. Keep queries pure; name mutating reads (`pop`, `claim`).
+- **Call-site shape:** Read calls without declarations—could a plausible mistake run? Fix by shape with the lightest idiom: named args/options for swappable primitives or flags, valid construction and whole-state ops over setters or call order, distinct types only when swaps are plausible **and costly**.
+- **Guards vs. shape:** Runtime guards, locks, and defensive copies are not free polish—rigor calibration governs them.
+- **Shallow helpers & wrappers:** Inline steps whose signature costs as much as the body; collapse 1:1 wrappers guarding no invariant or external/permission contract.
+- **Flags & multiplexers:** Split diverging flag, action-string, or option-bag policies into separate entry points; share only lockstep rules.
+- **Leaky splits & tangles:** Give shared formats or mutually mutating peers one owner, or lift coordination above both.
+- **Mishandled failure:** Fail fast on programmer bugs; surface operating errors explicitly; log once where handled.
+- **Vacuous tests & apology comments:** Drop choreography, tautology, or overbuilt simulator tests; fix excused flaws and keep non-obvious *why*, contract docs, and safety proofs.
 
-- **Shallow step helpers:** signature costs nearly as much to learn as the body → inline.
-- **Pass-through wrappers / 1:1 interfaces:** forward without hiding complexity, owning invariants, or protecting an external/platform/permission contract → collapse.
-- **Flag-stuffed "DRY" helpers:** callers add flags as policies diverge → split policies; share only lockstep rules.
-- **Multiplexers:** action strings, mode flags, or option bags hiding distinct operations → separate entry points.
-- **Boolean / nullable soup:** fields admitting impossible combinations → explicit state variants; keep independent facts separate.
-- **Leaky splits and tangles:** modules sharing one format/protocol or mutating each other's fields → give one owner, or lift coordination above both.
-- **Hidden inputs:** mutable globals, singletons, or deep `now()`/env/service-locator reads → parse config once at entry; pass inputs explicitly.
-- **Mishandled failure:** swallowed errors, catch-alls over normal logic, or logging at every layer → fail fast on programmer bugs, report operating errors explicitly, log once where handled.
-- **Tests that guard nothing:** assert private choreography, restate tautologies, pass when behavior breaks, or simulate internals at higher cost than the risk → delete or test at a real boundary.
-- **Apology comments:** prose excusing a fixable flaw or unenforced rule → fix or encode it; keep only non-obvious *why*, external cautions, and safety proofs.
+Watch the opposite failure: a god-procedure callers cannot hold. Keep or carve a deep boundary—even for one caller—when callers forget more than they learn, or a contract or lockstep rule needs one owner. Co-locate features for single-place deletion; keep shared foundations narrow.
 
-Watch the opposite failure too: a tangled god-procedure whose state, order, and invariants callers cannot hold. Keep or carve a deep boundary—even for one caller—when callers can forget more than they learn, or when an external contract or lockstep rule requires one owner. Co-locate fast-changing features so deleting one edits one place; keep shared foundations narrow and orthogonal rather than adding speculative hooks.
+## Eliminate costly work
 
-## Separate thinking scope from execution authority
+At real scale, trace **network ≫ disk ≫ memory ≫ CPU** and latency-critical threads (trips, copies, allocs, scans, working sets); let access patterns guide algorithm, layout, and placement. Land equally simple fixes cutting order-of-magnitude waste when ordering, streaming, failure, and transaction semantics hold—no profiler needed, no speed claims until measured.
 
-- **Thinking is never censored by scope.** Keep out-of-scope outer observations to a sentence or two on narrow tasks rather than hijacking them.
-- **Within authorized internal scope** (preserving proven external contracts and user-visible behavior), flatten, replace, or delete decisively even when the diff is large.
-- **When simplification alters user-visible behavior, public contracts, or operator diagnostics:** never unilaterally drop capability and never silently polish the condemned mechanism.
-  - *Interactive:* give the evidence, what changes, and the single unresolved question that decides the direction.
-  - *Autonomous:* freeze polish on that mechanism (except serious live defects), surface the recommendation where a human will see it, and continue independent authorized work.
+### When speed or claims decide
+
+- **Locate:** Measure a realistic whole path; separate waits (I/O, locks, UI stalls) from CPU/allocs, check actual layout before tuning it, and bound payoff. Diagnosis can end here; before tuning, set a user metric and worthwhile gain and stop once met.
+- **Compare:** Match optimized builds doing identical required work (parsing, validation, ordering, errors); consume outputs; split cold/steady state; interleave repeated runs without profiler overhead and report statistic and spread.
+- **Decide:** Confirm microbenchmark wins end to end, check displaced costs (memory, startup, tail, clarity), and keep complexity only if gains beat noise and earn upkeep. If unmeasurable, land simple fixes, name the experiment, and leave speed claims open.
+- **Guard:** Prefer stable work bounds (queries, round trips, allocs) catching the defect without pinning choreography; test contractual timing or memory budgets directly.
+
+## Separate thinking from authority
+
+- **Thinking is uncensored.** Keep out-of-scope outer notes to 1–2 sentences on narrow tasks.
+- **Within authorized internals** (preserving contracts and visible behavior), flatten, replace, or delete decisively even across large diffs.
+- **When simplification alters visible behavior, contracts, or diagnostics:** never drop capability or polish that mechanism.
+  - *Interactive:* give evidence, what changes, and the single deciding question.
+  - *Autonomous:* freeze polish (except live security/data-loss defects), report prominently, and continue independent work.
 
 ## Close cleanly
 
-Update callers, retire superseded paths, verify through real use sites, and ensure new regression checks fail on the defect at stake. For consequential decisions, state what disappears or remains, why the strongest rival lost, and what you verified versus what stays conditional. Leave clear, proportionate code untouched, and stop when further edits cost more to own than they buy.
+Update callers, retire superseded paths, verify at real use sites, and confirm new checks fail on the defect. For consequential choices, state what changes, why the strongest rival lost, and what stays conditional. Leave proportionate code alone; stop when edits cost more to own than they buy.

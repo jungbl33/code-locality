@@ -41,7 +41,7 @@ Anchor reviews on **unresolved guarantees**: what was validated, what has finish
 - **Bound externally driven loops, queues, retries, and recursion.** Define an explicit upper bound and limit-exceeded policy (error, backpressure, rejection)—never silently drop data unless contracted.
 - **Keep ordered/fallible workflows direct.** Call downstream steps directly so order, transactions, and errors stay visible; reserve in-process event buses for isolated observation/plugin fan-out, and durable queues/outboxes for true async decoupling.
 - **Scope catches tightly and log once.** Catch only expected operating errors for the minimal operation so programmer bugs fail fast. Attach domain context while preserving cause (never secrets), and log once at the handling, translation, or top-level isolation boundary.
-- **Respect slow boundaries.** Avoid per-item network/disk round trips where batching preserves failure/transaction semantics; leave invasive layout optimizations (SoA, custom allocators) to measured bottlenecks.
+- **Preserve the unit of failure.** Before batching or reordering work, check what may commit, fail, be cancelled, or be retried independently. Preserve promised order, streaming, and per-item results.
 
 ## Sources
 
